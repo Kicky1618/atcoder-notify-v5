@@ -59,8 +59,10 @@ function getSiteName(): string {
     return process.env.FX_SITE_NAME || 'fxatcoder.jp';
 }
 
-/** リクエストから外部向けの絶対URL原点を組み立てる (reverse proxy 配下を想定) */
+/** 外部向けの絶対URL原点。FX_BASE_URL があればそちらを優先する (proxy経由でHost/protoが壊れる環境向け) */
 function getRequestOrigin(req: express.Request): string {
+    const baseUrl = (process.env.FX_BASE_URL || '').replace(/\/+$/, '');
+    if (baseUrl) return baseUrl;
     return `${req.protocol}://${req.get('host')}`;
 }
 

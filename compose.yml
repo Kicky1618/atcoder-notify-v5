@@ -19,6 +19,7 @@ services:
       TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
       MAIN_SITE_URL: ${MAIN_SITE_URL:-}
       FX_SITE_NAME: ${FX_SITE_NAME:-fxatcoder.jp}
+      FX_BASE_URL: ${FX_BASE_URL:-}
     depends_on:
       db:
         condition: service_healthy

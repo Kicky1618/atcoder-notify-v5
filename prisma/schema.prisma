@@ -69,6 +69,8 @@ model submissions {
   @@index([codeLength], name: "codeLength")
   @@index([taskId], name: "taskId")
   @@index([taskId, language, time, status], name: "task_language_time_status_idx")
+  // fx Embed の集計クエリを index-only scan にするためのカバリングインデックス
+  @@index([taskId, status, userId, time, codeLength], name: "task_stats_covering_idx")
 }
 
 model Contest {
