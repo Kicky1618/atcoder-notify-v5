@@ -1,6 +1,9 @@
 import { escapeHtml, getRatingTierColor, getRatingTierName } from './utils';
 import type { SubmissionEmbedData } from './submissionData';
 import { getStatusColor } from './submissionData';
+import type { ContestEmbedData } from './contestData';
+import { getContestTypeColor } from './contestData';
+import type { ProblemEmbedData } from './problemData';
 
 export interface UserEmbedData {
     name: string;
@@ -284,19 +287,190 @@ export function buildSubmissionEmbedHtml(sub: SubmissionEmbedData, options: Subm
 </html>`;
 }
 
-/** 提出が見つからなかった場合の簡易HTML */
-export function buildSubmissionNotFoundHtml(id: string, siteName: string): string {
+/** 見つからなかった場合の簡易HTML (汎用) */
+export function buildSimpleNotFoundHtml(type: string, id: string, siteName: string): string {
     const eId = escapeHtml(id);
+    const eType = escapeHtml(type);
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Submission not found — ${escapeHtml(siteName)}</title>
-<meta property="og:title" content="Submission not found" />
-<meta property="og:description" content="Submission &quot;${eId}&quot; was not found." />
+<title>${eType} not found — ${escapeHtml(siteName)}</title>
+<meta property="og:title" content="${eType} not found" />
+<meta property="og:description" content="${eType} &quot;${eId}&quot; was not found." />
 <meta name="theme-color" content="#808080" />
 <style>body{margin:0;background:#000;color:#ededed;font-family:ui-sans-serif,system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh}main{text-align:center}h1{font-size:28px}p{color:#a1a1a1}</style>
 </head>
-<body><main><h1>Submission not found</h1><p>Submission &quot;${eId}&quot; was not found.</p></main></body>
+<body><main><h1>${eType} not found</h1><p>${eType} &quot;${eId}&quot; was not found.</p></main></body>
 </html>`;
+}
+
+/** 提出が見つからなかった場合の簡易HTML */
+export function buildSubmissionNotFoundHtml(id: string, siteName: string): string {
+    return buildSimpleNotFoundHtml('Submission', id, siteName);
+}
+
+/* ───────────────────────── 汎用詳細Embed ───────────────────────── */
+
+export interface DetailEmbedRenderOptions {
+    title: string;
+    description: string;
+    canonicalUrl: string;
+    imageUrl: string;
+    /** ブラウザ向けリダイレクト/リンク先 (atcoder.jp) */
+    atcoderUrl: string;
+    siteName: string;
+    accentColor: string;
+    /** 人間向けページの大見出し */
+    heading: string;
+    /** 大きく表示するテキスト (例: AC / ABC / 42.3%) */
+    bigText: string;
+    /** 人間向けページのテーブル行 */
+    rows: Array<[string, string]>;
+}
+
+/** 詳細ページのHTMLを共通レイアウトで組み立てる */
+export function buildDetailEmbedHtml(options: DetailEmbedRenderOptions): string {
+    const eTitle = escapeHtml(options.title);
+    const eDescription = escapeHtml(options.description);
+    const eCanonical = escapeHtml(options.canonicalUrl);
+    const eImage = escapeHtml(options.imageUrl);
+    const eSiteName = escapeHtml(options.siteName);
+    const eAtcoderUrl = escapeHtml(options.atcoderUrl);
+
+    const rowsHtml = options.rows
+        .map(([label, value]) => `      <tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`)
+        .join('\n');
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${eTitle}</title>
+<meta name="description" content="${eDescription}" />
+<link rel="canonical" href="${eCanonical}" />
+<meta property="og:title" content="${eTitle}" />
+<meta property="og:description" content="${eDescription}" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="${eCanonical}" />
+<meta property="og:site_name" content="${eSiteName}" />
+<meta property="og:image" content="${eImage}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${eTitle}" />
+<meta name="twitter:description" content="${eDescription}" />
+<meta name="twitter:image" content="${eImage}" />
+<meta name="theme-color" content="${options.accentColor}" />
+<style>
+  body { margin: 0; background: #000; color: #ededed; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .card { width: min(520px, calc(100% - 48px)); border: 1px solid #2a2a2a; border-radius: 16px; background: #0a0a0a; padding: 36px; }
+  .status-bar { width: 48px; height: 4px; border-radius: 2px; background: ${options.accentColor}; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
+  .status { display: inline-block; font-size: 40px; font-weight: 700; color: ${options.accentColor}; margin: 20px 0 4px; }
+  table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: 14px; }
+  td { padding: 8px 0; border-bottom: 1px solid #1c1c1c; }
+  td:first-child { color: #707070; }
+  td:last-child { text-align: right; }
+  .main-link { display: inline-block; margin-top: 24px; color: #ededed; font-size: 14px; text-decoration: none; border: 1px solid #2a2a2a; border-radius: 8px; padding: 10px 16px; }
+  .main-link:hover { border-color: #4d4d4d; background: #111; }
+  .brand { margin-top: 28px; color: #707070; font-size: 12px; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="status-bar"></div>
+    <h1>${escapeHtml(options.heading)}</h1>
+    <div class="status">${escapeHtml(options.bigText)}</div>
+    <table>
+${rowsHtml}
+    </table>
+    <a class="main-link" href="${eAtcoderUrl}">Open on atcoder.jp &rarr;</a>
+    <div class="brand">${eSiteName}</div>
+  </main>
+</body>
+</html>`;
+}
+
+/* ───────────────────────── contest ───────────────────────── */
+
+export function buildContestEmbedTitle(contest: ContestEmbedData): string {
+    return `${contest.contestId} — ${contest.title}`;
+}
+
+export function buildContestEmbedDescription(contest: ContestEmbedData): string {
+    const ratedRange = contest.ratingRangeEnd >= 9999 ? `${contest.ratingRangeBegin} ~` : `${contest.ratingRangeBegin} ~ ${contest.ratingRangeEnd}`;
+    const lines = [
+        `${contest.title} (${contest.typeLabel})`,
+        `${formatSubmissionDateTime(contest.startTime)} / Rated: ${ratedRange}`,
+    ];
+    const stats: string[] = [];
+    if (contest.ratedUsers > 0) stats.push(`${contest.ratedUsers} rated users`);
+    if (contest.submissionCount > 0) stats.push(`${contest.submissionCount} submissions`);
+    if (contest.winnerName) stats.push(`Winner: ${contest.winnerName}`);
+    if (stats.length > 0) lines.push(stats.join(' / '));
+    return lines.join('\n');
+}
+
+export function buildContestEmbedHtml(contest: ContestEmbedData, options: { canonicalUrl: string; imageUrl: string; atcoderUrl: string; siteName: string }): string {
+    const ratedRange = contest.ratingRangeEnd >= 9999 ? `${contest.ratingRangeBegin} ~` : `${contest.ratingRangeBegin} ~ ${contest.ratingRangeEnd}`;
+    return buildDetailEmbedHtml({
+        title: buildContestEmbedTitle(contest),
+        description: buildContestEmbedDescription(contest),
+        canonicalUrl: options.canonicalUrl,
+        imageUrl: options.imageUrl,
+        atcoderUrl: options.atcoderUrl,
+        siteName: options.siteName,
+        accentColor: getContestTypeColor(contest),
+        heading: contest.title,
+        bigText: contest.typeLabel,
+        rows: [
+            ['Contest', contest.contestId],
+            ['Start', formatSubmissionDateTime(contest.startTime)],
+            ['Duration', `${contest.duration} min`],
+            ['Rated Range', ratedRange],
+            ['Rated Users', contest.ratedUsers > 0 ? contest.ratedUsers.toLocaleString('en-US') : '-'],
+            ['Submissions', contest.submissionCount > 0 ? contest.submissionCount.toLocaleString('en-US') : '-'],
+            ['Winner', contest.winnerName || '-'],
+        ],
+    });
+}
+
+/* ───────────────────────── problem ───────────────────────── */
+
+export function buildProblemEmbedTitle(problem: ProblemEmbedData): string {
+    return `${problem.taskId} — ${problem.contestTitle}`;
+}
+
+export function buildProblemEmbedDescription(problem: ProblemEmbedData): string {
+    const acRateText = problem.acRate !== null ? `${problem.acRate.toFixed(1)}%` : '-';
+    return [
+        `${problem.taskId} (${problem.contestTitle})`,
+        `AC Rate: ${acRateText} / ${problem.acCount.toLocaleString('en-US')} AC of ${problem.submissionCount.toLocaleString('en-US')} submissions`,
+    ].join('\n');
+}
+
+export function buildProblemEmbedHtml(problem: ProblemEmbedData, options: { canonicalUrl: string; imageUrl: string; atcoderUrl: string; siteName: string }): string {
+    const acRateText = problem.acRate !== null ? `${problem.acRate.toFixed(1)}%` : '-';
+    return buildDetailEmbedHtml({
+        title: buildProblemEmbedTitle(problem),
+        description: buildProblemEmbedDescription(problem),
+        canonicalUrl: options.canonicalUrl,
+        imageUrl: options.imageUrl,
+        atcoderUrl: options.atcoderUrl,
+        siteName: options.siteName,
+        accentColor: '#3d8bfd',
+        heading: problem.taskId,
+        bigText: acRateText,
+        rows: [
+            ['Contest', problem.contestTitle],
+            ['Submissions', problem.submissionCount.toLocaleString('en-US')],
+            ['AC Count', problem.acCount.toLocaleString('en-US')],
+            ['AC Rate', acRateText],
+            ['AC Users', problem.acUserCount.toLocaleString('en-US')],
+            ['Fastest AC', problem.fastestAcTime !== null ? `${problem.fastestAcTime} ms` : '-'],
+            ['Shortest AC', problem.shortestAcLength !== null ? `${problem.shortestAcLength} B` : '-'],
+        ],
+    });
 }
