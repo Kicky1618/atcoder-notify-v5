@@ -157,17 +157,30 @@ export namespace ScraperContestResult {
                         isHeuristic: contestData.isHeuristic,
                         isRated: true,
                     },
+                    select: {
+                        InnerPerformance: true,
+                        contest: { select: { endTime: true } },
+                    },
                 });
+                // 現在のレーティングは「時系列で最新のコンテスト」の値。
+                // 古いコンテストの遅延クロールで最新レーティングが上書きされないよう、
+                // このコンテストがユーザーの最新コンテストの場合だけ rating/lastContestTime を更新する
+                const endTime = new Date(result.EndTime).getTime();
+                const latestOtherTime = performances.reduce((max, p) => Math.max(max, p.contest.endTime.getTime()), 0);
+                const isLatestContest = endTime >= latestOtherTime;
+
+                // Aperf は新しいパフォーマンスほど重みが大きい (最新が 0.9^1)。
+                // クロール中のコンテスト自身も時系列位置に含めて計算する
+                const perfEntries = performances.map((p) => ({ time: p.contest.endTime.getTime(), perf: p.InnerPerformance }));
+                perfEntries.push({ time: endTime, perf: Performance });
+                perfEntries.sort((a, b) => b.time - a.time);
                 let aperf = Performance;
-                if (performances.length > 0) {
-                    performances.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
-                    const performanceValues = performances.map((p) => p.InnerPerformance);
+                {
                     let Aperf = 0;
                     let Count = 0;
-                    const reversedHistory = [...performanceValues].reverse();
-                    for (const change of reversedHistory) {
+                    for (const entry of perfEntries) {
                         Count += 1;
-                        Aperf += change * 0.9 ** Count;
+                        Aperf += entry.perf * 0.9 ** Count;
                     }
                     if (Count > 0) {
                         Aperf /= 9 * (1 - 0.9 ** Count);
@@ -177,9 +190,13 @@ export namespace ScraperContestResult {
                 await Database.getDatabase().user.update({
                     where: { id: userId! },
                     data: {
-                        lastContestTime: new Date(result.EndTime),
-                        algoRating: contestData.isHeuristic ? void 0 : result.NewRating,
-                        heuristicRating: contestData.isHeuristic ? result.NewRating : void 0,
+                        ...(isLatestContest
+                            ? {
+                                  lastContestTime: new Date(result.EndTime),
+                                  algoRating: contestData.isHeuristic ? void 0 : result.NewRating,
+                                  heuristicRating: contestData.isHeuristic ? result.NewRating : void 0,
+                              }
+                            : {}),
                         algoAPerf: contestData.isHeuristic ? void 0 : aperf,
                         heuristicAPerf: contestData.isHeuristic ? aperf : void 0,
                     },

@@ -25,36 +25,29 @@ export async function getProblemEmbedData(contestId: string, taskId: string): Pr
     });
     if (!task) return null;
 
-    const submissionCount = await db.submissions.count({ where: { taskId: task.id } });
-    const acCount = await db.submissions.count({ where: { taskId: task.id, status: 'AC' } });
+    // 5分割だと同じ行群を5回スキャンするので、1クエリにまとめる
+    const [stats] = await db.$queryRaw<Array<{ total: bigint; ac: bigint | null; acUsers: bigint; fastest: number | null; shortest: number | null }>>`
+        SELECT
+            COUNT(*) AS total,
+            SUM(status = 'AC') AS ac,
+            COUNT(DISTINCT IF(status = 'AC', userNumber, NULL)) AS acUsers,
+            MIN(IF(status = 'AC' AND time >= 0, time, NULL)) AS fastest,
+            MIN(IF(status = 'AC', codeLength, NULL)) AS shortest
+        FROM submissions
+        WHERE taskId = ${task.id}
+    `;
 
-    // ACしたユニークユーザー数
-    const acUsers = await db.submissions.groupBy({
-        by: ['userId'],
-        where: { taskId: task.id, status: 'AC' },
-    });
-
-    // 最速/最短AC
-    const fastest = await db.submissions.findFirst({
-        where: { taskId: task.id, status: 'AC', time: { gte: 0 } },
-        orderBy: { time: 'asc' },
-        select: { time: true },
-    });
-    const shortest = await db.submissions.findFirst({
-        where: { taskId: task.id, status: 'AC' },
-        orderBy: { codeLength: 'asc' },
-        select: { codeLength: true },
-    });
-
+    const submissionCount = Number(stats?.total ?? 0);
+    const acCount = Number(stats?.ac ?? 0);
     return {
         taskId: task.taskid,
         contestId: task.contestid,
         contestTitle: task.contest.title,
         submissionCount,
         acCount,
-        acUserCount: acUsers.length,
+        acUserCount: Number(stats?.acUsers ?? 0),
         acRate: submissionCount > 0 ? (acCount / submissionCount) * 100 : null,
-        fastestAcTime: fastest ? fastest.time : null,
-        shortestAcLength: shortest ? shortest.codeLength : null,
+        fastestAcTime: stats?.fastest ?? null,
+        shortestAcLength: stats?.shortest ?? null,
     };
 }

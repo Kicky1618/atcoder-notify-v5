@@ -23,7 +23,7 @@ export interface UserEmbedRenderOptions {
     /** OG画像の絶対URL */
     imageUrl: string;
     /** メインサイト上でこのユーザーを開くURL。設定されていれば人間向けページにリンクを出す */
-    mainSiteUserUrl: string | null;
+    atcoderUserUrl: string;
     siteName: string;
     /** 大きく扱うレーティング種別 */
     ratingType: 'algorithm' | 'heuristic';
@@ -91,9 +91,7 @@ export function buildUserEmbedHtml(user: UserEmbedData, options: UserEmbedRender
         displayMaxRating !== null
             ? `<div class="stat"><span class="stat-label">Highest</span><span class="stat-value">${displayMaxRating}</span></div>`
             : '';
-    const mainLink = options.mainSiteUserUrl
-        ? `<a class="main-link" href="${escapeHtml(options.mainSiteUserUrl)}">Open in AtCoder Notify &rarr;</a>`
-        : '';
+    const mainLink = `<a class="main-link" href="${escapeHtml(options.atcoderUserUrl)}">Open on atcoder.jp &rarr;</a>`;
 
     return `<!DOCTYPE html>
 <html lang="en">

@@ -340,7 +340,7 @@ export class BaseHistoryGraph {
             width: 80,
         });
 
-        return `<g filter="url(#drop-shadow)">${lines.join('')}${circles.join('')}${message}</g>`;
+        return `<g>${lines.join('')}${circles.join('')}${message}</g>`;
     }
 
     /** ヘッダー部 (最新コンテストの rating / diff / 順位) */

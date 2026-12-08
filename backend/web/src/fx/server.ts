@@ -13,7 +13,16 @@ import { isBrowser } from './utils';
 
 const HTML_CACHE_CONTROL = 'public, max-age=300';
 const IMAGE_CACHE_CONTROL = 'public, max-age=3600';
-const CARD_CACHE_TTL_MS = 10 * 60 * 1000;
+/** カードのTTL。提出は不変なので長め、統計系は中程度、ユーザーは短め */
+const CARD_CACHE_TTL_USER_MS = 10 * 60 * 1000;
+const CARD_CACHE_TTL_STATS_MS = 60 * 60 * 1000;
+const CARD_CACHE_TTL_SUBMISSION_MS = 6 * 60 * 60 * 1000;
+
+function getCardCacheTTL(cacheKey: string): number {
+    if (cacheKey.startsWith('sub:')) return CARD_CACHE_TTL_SUBMISSION_MS;
+    if (cacheKey.startsWith('user:')) return CARD_CACHE_TTL_USER_MS;
+    return CARD_CACHE_TTL_STATS_MS;
+}
 
 interface CardCacheEntry {
     png: Buffer;
@@ -25,7 +34,7 @@ const cardCache = new Map<string, CardCacheEntry>();
 function getCachedCard(key: string): CardCacheEntry | null {
     const entry = cardCache.get(key);
     if (!entry) return null;
-    if (Date.now() - entry.createdAt > CARD_CACHE_TTL_MS) {
+    if (Date.now() - entry.createdAt > getCardCacheTTL(key)) {
         cardCache.delete(key);
         return null;
     }
@@ -66,15 +75,42 @@ function resolveRatingType(req: express.Request, user: { algoRating: number; heu
     return 'algorithm';
 }
 
+/** 生成中のPromiseを保持し、同じカードへの同時リクエストで二重生成しないようにする */
+const inflightCards = new Map<string, Promise<CardCacheEntry>>();
+
+async function generateCard(cacheKey: string, buildSVG: () => Promise<string> | string): Promise<CardCacheEntry> {
+    const cached = getCachedCard(cacheKey);
+    if (cached) return cached;
+
+    let inflight = inflightCards.get(cacheKey);
+    if (!inflight) {
+        inflight = (async () => {
+            const startedAt = process.hrtime.bigint();
+            const svg = await buildSVG();
+            const svgDoneAt = process.hrtime.bigint();
+            const png = await sharp(Buffer.from(svg), { density: 144 }).resize(OG_CARD_WIDTH, OG_CARD_HEIGHT).png().toBuffer();
+            const entry: CardCacheEntry = { png, svg, createdAt: Date.now() };
+            setCachedCard(cacheKey, entry);
+            const svgMs = Number(svgDoneAt - startedAt) / 1e6;
+            const totalMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+            console.log(`[fx] generated card ${cacheKey}: ${totalMs.toFixed(0)}ms (svg: ${svgMs.toFixed(0)}ms, raster: ${(totalMs - svgMs).toFixed(0)}ms)`);
+            return entry;
+        })();
+        inflightCards.set(cacheKey, inflight);
+        // 完了/失敗後にエントリを外す (失敗時は次回リクエストで再生成される)
+        inflight.catch(() => undefined).finally(() => inflightCards.delete(cacheKey));
+    }
+    return inflight;
+}
+
+/** キャッシュを温めるためにバックグラウンドで生成だけ行う (Embed HTML応答時に先行実行する) */
+function prewarmCard(cacheKey: string, buildSVG: () => Promise<string> | string): void {
+    generateCard(cacheKey, buildSVG).catch((error) => console.error(`[fx] prewarm failed for ${cacheKey}:`, error));
+}
+
 /** SVGをキャッシュ付きでPNG/SVGとして返す共通処理。buildSVG はキャッシュミス時だけ呼ばれる */
 async function respondWithCard(req: express.Request, res: express.Response, cacheKey: string, buildSVG: () => Promise<string> | string): Promise<void> {
-    let card = getCachedCard(cacheKey);
-    if (!card) {
-        const svg = await buildSVG();
-        const png = await sharp(Buffer.from(svg), { density: 144 }).resize(OG_CARD_WIDTH, OG_CARD_HEIGHT).png().toBuffer();
-        card = { png, svg, createdAt: Date.now() };
-        setCachedCard(cacheKey, card);
-    }
+    const card = await generateCard(cacheKey, buildSVG);
 
     res.setHeader('Cache-Control', IMAGE_CACHE_CONTROL);
     if (req.path.endsWith('.svg')) {
@@ -82,6 +118,24 @@ async function respondWithCard(req: express.Request, res: express.Response, cach
         return;
     }
     res.type('image/png').send(card.png);
+}
+
+
+/** ユーザーカードSVGをグラフ込みで生成する。グラフ生成(canvas依存)に失敗してもグラフ無しで返す */
+async function buildUserCardWithGraph(user: { name: string } & Parameters<typeof buildUserCardSVG>[0], ratingType: 'algorithm' | 'heuristic'): Promise<string> {
+    let graphSVG: string | null = null;
+    try {
+        // canvas (TextMeasurer) 依存を遅延ロードし、画像以外のルートは canvas 無しでも動くようにする
+        const { getUserRatingImage } = await import('../routers/api/images/history');
+        graphSVG = await getUserRatingImage(user.name, ratingType === 'heuristic');
+    } catch (error) {
+        console.error(`[fx] graph generation failed for ${user.name}, falling back to card without graph:`, error);
+    }
+    return buildUserCardSVG(user, {
+        graphSVG,
+        ratingType,
+        siteName: getSiteName(),
+    });
 }
 
 export function createFxServer() {
@@ -113,17 +167,7 @@ export function createFxServer() {
                 return;
             }
             const ratingType = resolveRatingType(req, user);
-            await respondWithCard(req, res, `user:${user.name}:${ratingType}`, async () => {
-                const isHeuristic = ratingType === 'heuristic';
-                // canvas (TextMeasurer) 依存を遅延ロードし、画像以外のルートは canvas 無しでも動くようにする
-                const { getUserRatingImage } = await import('../routers/api/images/history');
-                const graphSVG = await getUserRatingImage(user.name, isHeuristic);
-                return buildUserCardSVG(user, {
-                    graphSVG,
-                    ratingType,
-                    siteName: getSiteName(),
-                });
-            });
+            await respondWithCard(req, res, `user:${user.name}:${ratingType}`, () => buildUserCardWithGraph(user, ratingType));
         } catch (error) {
             console.error(`[fx] failed to generate card for ${userid}:`, error);
             if (!res.headersSent) {
@@ -141,13 +185,10 @@ export function createFxServer() {
                 return;
             }
 
-            const mainSiteUrl = getMainSiteUrl();
-            const userAgent = req.get('user-agent');
-            const mainSiteUserUrl = mainSiteUrl ? `${mainSiteUrl}/apps/users/?user=${encodeURIComponent(user.name)}` : null;
-
-            // 通常ブラウザはメインサイトへリダイレクト、クローラー等には埋め込み用HTMLを返す
-            if (mainSiteUserUrl && isBrowser(userAgent)) {
-                res.redirect(302, mainSiteUserUrl);
+            // 通常ブラウザは atcoder.jp のユーザーページへリダイレクト、クローラー等には埋め込み用HTMLを返す
+            const atcoderUserUrl = `https://atcoder.jp/users/${encodeURIComponent(user.name)}`;
+            if (isBrowser(req.get('user-agent'))) {
+                res.redirect(302, atcoderUserUrl);
                 return;
             }
 
@@ -156,14 +197,18 @@ export function createFxServer() {
             const canonicalUrl = `${origin}/users/${encodeURIComponent(user.name)}${typeSuffix}`;
             const imageUrl = `${origin}/users/${encodeURIComponent(user.name)}/card.png${typeSuffix}`;
 
+            // クローラーはHTML取得直後にog:imageを取りに来るので、先行してカード生成を開始する
+            const ratingType = resolveRatingType(req, user);
+            prewarmCard(`user:${user.name}:${ratingType}`, () => buildUserCardWithGraph(user, ratingType));
+
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
                 buildUserEmbedHtml(user, {
                     canonicalUrl,
                     imageUrl,
-                    mainSiteUserUrl,
+                    atcoderUserUrl,
                     siteName: getSiteName(),
-                    ratingType: resolveRatingType(req, user),
+                    ratingType,
                 }),
             );
         } catch (error) {
@@ -209,6 +254,8 @@ export function createFxServer() {
             }
 
             const origin = getRequestOrigin(req);
+            prewarmCard(`contest:${contest.contestId}`, () => buildContestCardSVG(contest, { siteName: getSiteName() }));
+
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
                 buildContestEmbedHtml(contest, {
@@ -262,6 +309,8 @@ export function createFxServer() {
 
             const origin = getRequestOrigin(req);
             const basePath = `/contests/${encodeURIComponent(problem.contestId)}/tasks/${encodeURIComponent(problem.taskId)}`;
+            prewarmCard(`problem:${problem.contestId}:${problem.taskId}`, () => buildProblemCardSVG(problem, { siteName: getSiteName() }));
+
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
                 buildProblemEmbedHtml(problem, {
@@ -317,6 +366,8 @@ export function createFxServer() {
 
             const origin = getRequestOrigin(req);
             const basePath = `/contests/${encodeURIComponent(submission.contestId)}/submissions/${submission.submissionId}`;
+            prewarmCard(`sub:${submission.submissionId}`, () => buildSubmissionCardSVG(submission, { siteName: getSiteName() }));
+
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
                 buildSubmissionEmbedHtml(submission, {
