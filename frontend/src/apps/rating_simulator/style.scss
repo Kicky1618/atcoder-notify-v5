@@ -1,106 +1,231 @@
-@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap');
+:root {
+    color-scheme: dark;
+    --background: #000000;
+    --foreground: #ededed;
+    --muted: #a1a1a1;
+    --subtle: #707070;
+    --panel: #0a0a0a;
+    --panel-hover: #111111;
+    --input: #101010;
+    --border: #2a2a2a;
+    --border-strong: #4d4d4d;
+}
+
+* {
+    box-sizing: border-box;
+}
 
 html,
 body {
-    height: 100%;
+    min-height: 100%;
     margin: 0;
     padding: 0;
-    background: linear-gradient(45deg, #b6ffed, #d7b5ff);
-    font-family: 'Lato', sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    font-family:
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
+
+body {
+    padding: 24px;
+}
+
 main {
-    position: fixed;
-
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-
-    width: 80vw;
-    height: 80vh;
+    width: min(1120px, 100%);
+    min-height: calc(100vh - 48px);
     margin: 0 auto;
-    background-color: white;
-    border-radius: 10px;
-    padding: 10px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0)),
+        var(--panel);
+    padding: clamp(18px, 3vw, 32px);
     text-align: center;
 
-    input[type='text'] {
-        width: 80%;
-        padding: 10px;
-        margin: 10px 0;
-        border: 1px solid #ccc;
-        border-radius: 5px;
+    h1 {
+        margin: 0 0 22px;
+        font-size: clamp(1.7rem, 4vw, 2.8rem);
+        font-weight: 680;
+        letter-spacing: -0.05em;
+        line-height: 1.1;
     }
+
+    input[type='text'] {
+        width: min(420px, 100%);
+        height: 42px;
+        margin: 0 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--input);
+        color: var(--foreground);
+        font: inherit;
+        padding: 0 12px;
+        transition:
+            border-color 160ms ease,
+            box-shadow 160ms ease;
+
+        &::placeholder {
+            color: var(--subtle);
+        }
+
+        &:focus {
+            border-color: var(--foreground);
+            box-shadow: 0 0 0 1px var(--foreground);
+            outline: none;
+        }
+    }
+
     input[type='radio'] {
         display: none;
     }
+
     input[type='radio'] + label {
-        display: inline-block;
-        padding: 10px 20px;
-        margin: 5px;
-        border: 1px solid #ccc;
-        border-radius: 5px;
+        display: inline-flex;
+        min-height: 36px;
+        align-items: center;
+        justify-content: center;
+        margin: 4px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
         cursor: pointer;
-        transition: background-color 0.3s ease, max-width 0.3s ease;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 0 13px;
+        transition:
+            color 160ms ease,
+            background-color 160ms ease,
+            border-color 160ms ease;
     }
+
     input[type='radio'][name='contestTimes'] + label {
-        padding: 10px;
+        min-width: 46px;
+        padding: 0 10px;
     }
+
     input[type='radio'] + label:hover {
-        background-color: #f0f0f0;
+        border-color: var(--border-strong);
+        background: var(--panel-hover);
+        color: var(--foreground);
     }
+
     input[type='radio']:checked + label {
-        background-color: #4caf50;
-        color: white;
-        border-color: #4caf50;
+        border-color: var(--foreground);
+        background: var(--foreground);
+        color: var(--background);
     }
+
     input[type='radio']#timesxCustom + label {
-        padding: 6px 10px;
+        gap: 8px;
+        padding: 0 8px 0 12px;
+
         input[type='number'] {
-            width: 60px;
-            padding: 5px;
-            margin-left: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
+            width: 66px;
+            height: 26px;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            background: var(--input);
+            color: var(--foreground);
+            font: inherit;
+            font-size: 12px;
+            padding: 0 7px;
+        }
+    }
+
+    input[type='radio']#timesxCustom:checked + label {
+        input[type='number'] {
+            border-color: #777777;
+            background: #ffffff;
+            color: #000000;
         }
     }
 
     #ratingCanvas {
-        width: 90%;
-        height: 50vh;
+        display: block;
+        width: 100%;
+        height: min(54vh, 560px);
+        min-height: 320px;
+        margin: 18px auto 0;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #030303;
         touch-action: none;
     }
-    @media (max-width: 768px) {
-        #ratingCanvas {
-            width: 100%;
-            height: 35vh;
-        }
+
+    #estimator {
+        margin-top: 18px;
     }
+
     #estimator_table {
-        margin-left: auto;
         margin-right: auto;
+        margin-left: auto;
+        border-collapse: collapse;
+        color: var(--muted);
+        font-size: 14px;
+
+        td {
+            padding: 5px 8px;
+        }
+
+        td:first-child {
+            font-weight: 600;
+            text-align: right;
+        }
+
         input[type='number'] {
-            padding: 5px;
-            border-radius: 5px;
-            border: 1px gray solid;
+            width: 150px;
+            height: 36px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--input);
+            color: var(--foreground);
+            font: inherit;
+            padding: 0 10px;
+
+            &:focus {
+                border-color: var(--foreground);
+                box-shadow: 0 0 0 1px var(--foreground);
+                outline: none;
+            }
         }
     }
 }
+
 br.divider {
     display: none;
 }
+
 span.divider {
     position: relative;
-    top: 10px;
+    top: 13px;
     display: inline-block;
-    height: 2rem;
     width: 1px;
-    background-color: #ccc;
+    height: 28px;
+    margin: 0 8px;
+    background: var(--border);
 }
+
 @media (max-width: 768px) {
-    br.divider {
-        display: inline-block;
+    body {
+        padding: 10px;
     }
+
+    main {
+        min-height: calc(100vh - 20px);
+        border-radius: 14px;
+
+        #ratingCanvas {
+            height: 42vh;
+            min-height: 270px;
+        }
+    }
+
+    br.divider {
+        display: block;
+    }
+
     span.divider {
         display: none;
     }

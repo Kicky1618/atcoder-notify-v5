@@ -4,16 +4,14 @@ import '../default';
 
 window.addEventListener('load', () => {
     const messages = [
-        'Never Miss a Beat in Your Next AtCoder Contest',
-        'Real-Time Submission Alerts, Straight to Your Inbox',
-        'Stay Ahead with Instant Contest & Submission Notifications',
-        'Track Contests, Submissions & Ratings—all in One Place',
-        'Your Personal AtCoder Assistant: Contests, Submits, Stats',
-        'Automated Contest Reminders and Submission Feedback',
-        'From Upcoming Contests to AC Results—Always Informed',
-        'Contest Schedules, Submission Status, Rating Changes—Live',
-        'Level Up Your AtCoder Workflow with Instant Updates',
-        'All Your AtCoder Notifications, Unified and Automated',
+        'Never miss a beat in your next AtCoder contest',
+        'Realtime submission alerts and contest reminders',
+        'Stay ahead with instant contest and rating notifications',
+        'Track contests, submissions, and ratings in one place',
+        'Your personal AtCoder assistant for contests and stats',
+        'Automated reminders and submission feedback',
+        'Contest schedules, submission status, and rating changes',
+        'Level up your AtCoder workflow with instant updates',
     ];
     const randomIndex = Math.floor(Math.random() * messages.length);
     const randomMessage = messages[randomIndex];
@@ -22,25 +20,35 @@ window.addEventListener('load', () => {
         messageElement.textContent = randomMessage;
     }
 
-    gsap.set('h1', { opacity: 1 });
-    gsap.set('span#subtitle', { opacity: 1 });
-    const split = SplitText.create('h1', { type: 'chars' });
-    const splitSubtitle = SplitText.create('span#subtitle', { type: 'chars,words' });
+    const split = SplitText.create('h1', { type: 'words,chars' });
+    const splitSubtitle = SplitText.create('span#subtitle', { type: 'words' });
+    gsap.from('.hero-scene > .eyebrow', {
+        duration: 0.45,
+        y: 10,
+        opacity: 0,
+        ease: 'power2.out',
+    });
     gsap.from(split.chars, {
-        duration: 2,
-        y: 0,
-        autoAlpha: 0,
-        stagger: 0.025,
-        rotate: 60,
-        ease: 'elastic.out',
+        duration: 0.7,
+        y: 32,
+        opacity: 0,
+        stagger: 0.018,
+        ease: 'power3.out',
     });
     gsap.from(splitSubtitle.words, {
-        duration: 2,
-        y: 0,
-        autoAlpha: 0,
-        stagger: 0.1,
-        rotate: 'random(-30, 30)',
-        ease: 'elastic.out',
-        delay: 0.7,
+        duration: 0.55,
+        y: 16,
+        opacity: 0,
+        stagger: 0.045,
+        ease: 'power2.out',
+        delay: 0.25,
+    });
+    gsap.from('.hero-actions a', {
+        duration: 0.45,
+        y: 14,
+        opacity: 0,
+        stagger: 0.08,
+        ease: 'power2.out',
+        delay: 0.55,
     });
 });

@@ -6,8 +6,10 @@ services:
     image: atcoder-notify-v5:latest
     ports:
       - "${APP_PORT:-4080}:4080"
+      - "${FX_PORT:-4081}:4081"
     environment:
       PORT: 4080
+      FX_PORT: 4081
       DATABASE_URL: ${DATABASE_URL:-mysql://root:password@db:3306/defaultdb}
       PROXY_HOST: ${PROXY_HOST:-scraping}
       PROXY_PORT: ${PROXY_PORT:-4082}
@@ -15,6 +17,8 @@ services:
       SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:-secret}
       TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY:-}
       TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      MAIN_SITE_URL: ${MAIN_SITE_URL:-}
+      FX_SITE_NAME: ${FX_SITE_NAME:-fxatcoder.jp}
     depends_on:
       db:
         condition: service_healthy

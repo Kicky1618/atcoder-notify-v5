@@ -11,5 +11,11 @@ router.get('/users/', (req, res) => {
 router.get('/rating-simulator/', (req, res) => {
     res.render('apps/rating_simulator');
 });
+router.get(['/deviation', '/devitation'], (req, res) => {
+    res.render('apps/deviation');
+});
+router.get('/altcoder', (req, res) => {
+    res.render('apps/altcoder');
+});
 
 export default router;

@@ -1,42 +1,49 @@
 @use './default.scss';
-$BG_COLOR: #1e1e1e;
-$TEXT_COLOR: #cccccc;
-$FONT: 'Playfair Display', serif;
-html {
-    background-color: $BG_COLOR;
-    color: $TEXT_COLOR;
-    font-family: $FONT;
+
+body {
+    text-align: center;
 }
 
 h1 {
-    font-size: 60pt;
-    margin: 0;
-    padding-bottom: 50px;
-    opacity: 0;
-    margin-top: 80px;
+    max-width: 900px;
+    margin: 150px auto 0;
+    padding: 0 24px 28px;
+    color: var(--foreground);
+    font-size: clamp(2.8rem, 8vw, 6.25rem);
+    font-weight: 700;
+    letter-spacing: -0.065em;
+    line-height: 1;
 }
+
 p {
-    font-size: 20pt;
-    margin: 0;
-    padding-bottom: 50px;
-    opacity: 0;
-}
-#teapot {
-    width: 240px;
-    height: 200px;
+    max-width: 620px;
     margin: 0 auto;
-    position: absolute;
-    background-color: $BG_COLOR;
-    z-index: 1000;
-    left: calc(50vw + 400px);
-    top: 620px;
+    padding: 0 24px;
+    color: var(--muted);
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    line-height: 1.65;
 }
+
+#teapot,
 #yuge {
-    width: 240px;
-    height: 180px;
-    margin: 0 auto;
-    position: absolute;
-    z-index: 1000;
-    left: calc(50vw + 400px);
-    top: 480px;
+    position: fixed;
+    left: 50%;
+    z-index: 1;
+    width: min(240px, 48vw);
+    height: auto;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+#teapot {
+    top: 50vh;
+}
+
+#yuge {
+    top: calc(50vh - 150px);
+}
+
+#teapot path,
+#yuge path {
+    stroke: var(--muted);
 }

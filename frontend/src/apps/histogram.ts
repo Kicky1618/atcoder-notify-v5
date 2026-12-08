@@ -53,9 +53,9 @@ export function openHistogram(isAlgo: boolean) {
         });
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'white';
+        ctx.fillStyle = '#050505';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'black';
+        ctx.fillStyle = '#a1a1a1';
         ctx.font = '12px Lato';
         ctx.textBaseline = 'middle';
         const barWidth = (canvas.width - 50) / xAxis.length;
@@ -64,7 +64,7 @@ export function openHistogram(isAlgo: boolean) {
             ctx.fillStyle = getColorByRating(xAxis[i]);
             ctx.fillRect(i * barWidth + 45, canvas.height - barHeight - 40, barWidth - 1, barHeight);
             if (i % 2 === 0) {
-                ctx.fillStyle = 'black';
+                ctx.fillStyle = '#a1a1a1';
                 ctx.save();
                 ctx.translate(i * barWidth + 45 + barWidth / 2, canvas.height - 35);
                 ctx.rotate(Math.PI / 2);
@@ -72,7 +72,7 @@ export function openHistogram(isAlgo: boolean) {
                 ctx.restore();
             }
         }
-        ctx.strokeStyle = '#aaa';
+        ctx.strokeStyle = '#4d4d4d';
         ctx.lineWidth = 1;
         ctx.strokeRect(45, 10, canvas.width - 50, canvas.height - 50);
     }

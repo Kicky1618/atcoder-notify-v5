@@ -1,4 +1,5 @@
 import { canvasData } from '.';
+import { correction, G, invG, mapRating, mapRatingInv } from './ratingMath';
 
 interface ContestData {
     id: string;
@@ -32,14 +33,14 @@ export interface RatingColor {
     alpha: number;
 }
 export const COLORS: Array<{ rating: number; color: string; alpha: number }> = [
-    { rating: 0, color: '#808080', alpha: 0.15 },
-    { rating: 400, color: '#804000', alpha: 0.15 },
-    { rating: 800, color: '#008000', alpha: 0.15 },
-    { rating: 1200, color: '#00C0C0', alpha: 0.2 },
-    { rating: 1600, color: '#0000FF', alpha: 0.1 },
-    { rating: 2000, color: '#C0C000', alpha: 0.25 },
-    { rating: 2400, color: '#FF8000', alpha: 0.2 },
-    { rating: 2800, color: '#FF0000', alpha: 0.1 },
+    { rating: 0, color: '#666666', alpha: 0.15 },
+    { rating: 400, color: '#747474', alpha: 0.15 },
+    { rating: 800, color: '#858585', alpha: 0.15 },
+    { rating: 1200, color: '#999999', alpha: 0.2 },
+    { rating: 1600, color: '#b0b0b0', alpha: 0.1 },
+    { rating: 2000, color: '#c7c7c7', alpha: 0.25 },
+    { rating: 2400, color: '#e0e0e0', alpha: 0.2 },
+    { rating: 2800, color: '#ffffff', alpha: 0.1 },
 ];
 export function getRatingColor(rating: number): RatingColor {
     for (let i = COLORS.length - 1; i >= 0; i--) {
@@ -47,7 +48,7 @@ export function getRatingColor(rating: number): RatingColor {
             return { color: COLORS[i].color, alpha: COLORS[i].alpha };
         }
     }
-    return { color: '#808080', alpha: 0.15 };
+    return { color: '#666666', alpha: 0.15 };
 }
 
 const cache: Record<string, RatingData[]> = {};
@@ -102,7 +103,7 @@ export async function draw(
     data = data.filter(v => v.isRated)
 
     ctx.clearRect(0, 0, canvasData.width, canvasData.height);
-    ctx.strokeStyle = '#aaa';
+    ctx.strokeStyle = '#333333';
     ctx.lineWidth = 1;
     ctx.globalAlpha = 1.0;
     let drawMaxPerformance = Math.max(3200, 500 + Math.max(...data.map((v) => v.newRating)));
@@ -143,11 +144,11 @@ export async function draw(
             ctx.fillRect(45, yPos, canvasData.width - 50, lastYPos - yPos);
         }
         lastYPos = yPos;
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#a1a1a1';
         ctx.font = '12px Arial';
         ctx.fillText(`${y}`, 40, yPos + 4);
         ctx.beginPath();
-        ctx.strokeStyle = '#aaa';
+        ctx.strokeStyle = '#2a2a2a';
         ctx.lineWidth = 0.5;
         ctx.moveTo(45, yPos);
         ctx.lineTo(canvasData.width - 5, yPos);
@@ -162,7 +163,7 @@ export async function draw(
     }
     for (let x = 0; x < drawMaxPerformance; x += span) {
         const xPos = 45 + ((x - 1) * (canvasData.width - 50)) / (drawMaxPerformance - 1);
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#a1a1a1';
         ctx.font = '12px Arial';
         ctx.fillText(`${x}`, xPos, canvasData.height - 20);
         ctx.beginPath();
@@ -173,8 +174,8 @@ export async function draw(
     }
 
     ctx.beginPath();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
     for (let i = 0; i < ratings.length; i++) {
         const x = 45 + (i * drawingWidth) / ratings.length;
         const y = 5 + drawingHeight - ((ratings[i] - drawMin) * drawingHeight) / (drawMax - drawMin);
@@ -186,7 +187,7 @@ export async function draw(
     }
     ctx.stroke();
     ctx.closePath();
-    ctx.strokeStyle = '#aaa';
+    ctx.strokeStyle = '#4d4d4d';
     ctx.lineWidth = 1;
     ctx.strokeRect(45, 5, canvasData.width - 50, canvasData.height - 40);
 
@@ -244,7 +245,6 @@ export async function draw(
     window.isUserChanged = false;
     let nowRatingYPos = 5 + drawingHeight - ((nowRating - drawMin) * drawingHeight) / (drawMax - drawMin);
     let maxRatingYPos = 5 + drawingHeight - ((maxRating - drawMin) * drawingHeight) / (drawMax - drawMin);
-    ctx.strokeStyle = '#f00';
     ctx.lineWidth = 2;
     if (nowRatingYPos < 5) {
         nowRatingYPos = 5;
@@ -258,10 +258,12 @@ export async function draw(
     if (maxRatingYPos > canvasData.height - 35) {
         maxRatingYPos = canvasData.height - 35;
     }
+    ctx.strokeStyle = '#ffffff';
     ctx.beginPath();
     ctx.moveTo(45, nowRatingYPos);
     ctx.lineTo(canvasData.width - 5, nowRatingYPos);
     ctx.stroke();
+    ctx.strokeStyle = '#777777';
     ctx.beginPath();
     ctx.moveTo(45, maxRatingYPos);
     ctx.lineTo(canvasData.width - 5, maxRatingYPos);
@@ -327,27 +329,6 @@ export async function draw(
     ctx.textAlign = 'left';
     ctx.fillText(`Perf: ${Math.round(tip.performance)}`, tip.x + 10, tip.y + 15);
     ctx.fillText(`Rating: ${Math.round(tip.rating)}`, tip.x + 10, tip.y + 30);
-}
-function G(X: number) {
-    return 2.0 ** (X / 800.0);
-}
-function invG(X: number) {
-    return 800.0 * Math.log2(X);
-}
-function mapRating(rating: number) {
-    if (rating < 400) {
-        return 400 / Math.exp((400 - rating) / 400);
-    }
-    return rating;
-}
-function mapRatingInv(rating: number) {
-    if (rating < 400) {
-        return 400 * (1 + Math.log(rating / 400));
-    }
-    return rating;
-}
-function correction(count: number) {
-    return ((Math.sqrt(1 - 0.81 ** count) / (1 - 0.9 ** count) - 1) / (Math.sqrt(19) - 1)) * 1200;
 }
 const S = 724.4744301;
 const R = 0.8271973364;

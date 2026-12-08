@@ -1,10 +1,10 @@
 <nav>
     <div class="nav-wrapper">
-        <a href="/" class="brand-logo">AtCoder Notify Bot</a>
+        <a href="/" class="brand-logo">
+            <span class="brand-mark" aria-hidden="true"></span><span>AtCoder Notify Bot</span>
+        </a>
         <ul id="nav-mobile" class="right hide-on-med-and-down">
-            <li><a href="/about">About</a></li>
             <li><a href="/apps">Apps</a></li>
-            <li><a href="/contact">Contact</a></li>
             <% if (isAuthenticated) { %>
             <li><a href="/accounts/dashboard">Dashboard</a></li>
             <li><a href="/accounts/logout">Logout</a></li>
@@ -14,7 +14,8 @@
             <% } %>
         </ul>
     </div>
-    <span id="hamburger-button">
-        <i class="material-icons">menu</i>
-    </span>
+    <button id="hamburger-button" type="button" aria-label="Toggle navigation" aria-controls="nav-mobile" aria-expanded="false">
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+    </button>
 </nav>

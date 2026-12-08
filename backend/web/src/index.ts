@@ -75,6 +75,7 @@ app.use('/api/v1', apiRouter);
 
 import { responseError } from './error';
 import { Database } from './database';
+import { startFxServer } from './fx/server';
 import mcp from './mcp';
 app.all('/mcp', async (req, res) => {
     try {
@@ -106,4 +107,10 @@ app.listen(PORT, async () => {
     await mcp.connect(transport);
     Database.initDatabase();
     console.log(`Server is running at http://localhost:${PORT}`);
+
+    // fxatcoder.jp 用のリッチEmbedサーバー (別ポート)
+    if ((process.env.FX_ENABLED || 'true') !== 'false') {
+        const fxPort = parseInt(process.env.FX_PORT || '4081', 10);
+        startFxServer(fxPort);
+    }
 });

@@ -1,25 +1,28 @@
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './default';
 import './styles/login.scss';
+
 gsap.registerPlugin(SplitText);
-gsap.registerPlugin(ScrollTrigger);
 
 window.addEventListener('load', () => {
     const splitText = new SplitText('h1', {
         type: 'chars',
         linesClass: 'lineChildren',
     });
-    gsap.set('h1', {
-        autoAlpha: 1,
-        opacity: 1,
-    });
     gsap.from(splitText.chars, {
         duration: 0.5,
-        autoAlpha: 0,
-        stagger: 0.05,
-        rotate: 60,
-        ease: 'elastic.out',
+        y: 20,
+        opacity: 0,
+        stagger: 0.018,
+        ease: 'power3.out',
+    });
+    gsap.from('#login-form form, #login-form .error-message, #register_link, #login_link', {
+        duration: 0.4,
+        y: 12,
+        opacity: 0,
+        stagger: 0.07,
+        delay: 0.15,
+        ease: 'power2.out',
     });
 });

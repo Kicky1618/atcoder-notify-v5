@@ -16,7 +16,7 @@ cp .env.example .env
 npm run compose:up
 ```
 
-Web アプリは既定で <http://localhost:4080>、スクレイピング用プロキシは <http://localhost:4082>、MariaDB は `localhost:3306`、Redis は `localhost:6379` に公開されます。
+Web アプリは既定で <http://localhost:4080>、fxatcoder.jp 用のリッチ Embed サーバーは <http://localhost:4081>、スクレイピング用プロキシは <http://localhost:4082>、MariaDB は `localhost:3306`、Redis は `localhost:6379` に公開されます。
 
 ```bash
 npm run compose:logs

@@ -55,4 +55,5 @@ RUN npx prisma generate
 RUN npm run build:frontend:release && npm run build:backend
 
 EXPOSE 4080
+EXPOSE 4081
 CMD ["npm", "start"]

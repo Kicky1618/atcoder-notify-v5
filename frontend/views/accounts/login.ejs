@@ -3,10 +3,12 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title></title>
-        <script src="/src/login.ts" type="module"></script>
+        <title>Login</title>
+        <script src="/static/login.js" type="module"></script>
         <link rel="stylesheet" href="/static/login.css" />
+        <% if (turnstile_sitekey) { %>
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+        <% } %>
     </head>
     <body>
         <%- include("../components/header.ejs") %>
@@ -18,13 +20,15 @@
                 <div class="error-message"><%= error %></div>
                 <% } %>
                 <form action="/accounts/login" method="POST">
-                    <label for="username">Username:</label>
+                    <label for="username">Username</label>
                     <input type="text" id="username" name="username" required />
                     <br />
-                    <label for="password">Password:</label>
+                    <label for="password">Password</label>
                     <input type="password" id="password" name="password" required />
                     <br />
+                    <% if (turnstile_sitekey) { %>
                     <div class="cf-turnstile" data-sitekey="<%= turnstile_sitekey %>"></div>
+                    <% } %>
                     <button type="submit">Login</button>
                 </form>
                 <a href="/accounts/register" id="register_link"> Don't have an account? Register here </a>

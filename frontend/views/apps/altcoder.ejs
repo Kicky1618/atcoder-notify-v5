@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>AtCoder ABC/ARC/AGC Calculator</title>
+        <link rel="stylesheet" href="/static/default.css" />
+        <link rel="stylesheet" href="/static/tool.css" />
+        <script src="/static/altcoder.js" type="module"></script>
+    </head>
+    <body>
+        <%- include("../components/header.ejs") %>
+        <div id="background"></div>
+        <main class="tool-page">
+            <section class="tool-hero">
+                <p class="eyebrow">Alternate rating</p>
+                <h1>ABC/ARC/AGC Calculator</h1>
+                <p class="lead">Estimate what your algorithm rating would be if only ABC, ARC, or AGC contests were counted.</p>
+            </section>
+            <section class="tool-panel" aria-label="Alternate rating calculator">
+                <div class="tool-controls">
+                    <label class="input-group">
+                        <span>AtCoder username</span>
+                        <input type="text" id="altcoder-username" placeholder="chokudai" autocomplete="off" />
+                    </label>
+                    <div class="segmented-control" role="tablist" aria-label="Contest series">
+                        <button type="button" class="active" data-series="ABC" aria-selected="true">ABC</button>
+                        <button type="button" data-series="ARC" aria-selected="false">ARC</button>
+                        <button type="button" data-series="AGC" aria-selected="false">AGC</button>
+                    </div>
+                </div>
+                <p class="status-message" id="status-message">Enter a username to calculate alternate ratings.</p>
+                <div class="metric-grid">
+                    <article class="metric-card">
+                        <span>ABC-only rating</span>
+                        <strong id="abc-rating">-</strong>
+                        <small id="abc-count">0 contests</small>
+                    </article>
+                    <article class="metric-card">
+                        <span>ARC-only rating</span>
+                        <strong id="arc-rating">-</strong>
+                        <small id="arc-count">0 contests</small>
+                    </article>
+                    <article class="metric-card">
+                        <span>AGC-only rating</span>
+                        <strong id="agc-rating">-</strong>
+                        <small id="agc-count">0 contests</small>
+                    </article>
+                </div>
+                <div class="table-wrapper">
+                    <table class="tool-table">
+                        <thead>
+                            <tr>
+                                <th>Contest</th>
+                                <th>Date</th>
+                                <th class="numeric">Place</th>
+                                <th class="numeric">Performance</th>
+                                <th class="numeric">Inner Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="series-table-body">
+                            <tr>
+                                <td colspan="5" class="muted">No contest history loaded.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </body>
+</html>

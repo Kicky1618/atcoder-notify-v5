@@ -2,14 +2,14 @@ import { openHistogram } from './histogram';
 import './users.scss';
 
 export const COLORS: Array<{ rating: number; color: string; alpha: number }> = [
-    { rating: 0, color: '#808080', alpha: 0.15 },
-    { rating: 400, color: '#804000', alpha: 0.15 },
-    { rating: 800, color: '#008000', alpha: 0.15 },
-    { rating: 1200, color: '#00C0C0', alpha: 0.2 },
-    { rating: 1600, color: '#0000FF', alpha: 0.1 },
-    { rating: 2000, color: '#C0C000', alpha: 0.25 },
-    { rating: 2400, color: '#FF8000', alpha: 0.2 },
-    { rating: 2800, color: '#FF0000', alpha: 0.1 },
+    { rating: 0, color: '#666666', alpha: 0.15 },
+    { rating: 400, color: '#747474', alpha: 0.15 },
+    { rating: 800, color: '#858585', alpha: 0.15 },
+    { rating: 1200, color: '#999999', alpha: 0.2 },
+    { rating: 1600, color: '#b0b0b0', alpha: 0.1 },
+    { rating: 2000, color: '#c7c7c7', alpha: 0.25 },
+    { rating: 2400, color: '#e0e0e0', alpha: 0.2 },
+    { rating: 2800, color: '#ffffff', alpha: 0.1 },
 ];
 function mapRatingInv(rating: number) {
     if (rating <= 0) {
@@ -567,7 +567,7 @@ function getUserRatingTag(rating: number, fixing: boolean = false) {
     if (fixing) {
         rating = rating.toFixed(2) as unknown as number;
     }
-    return `<span class="user-rating" style="color: black">${rating}</span>`;
+    return `<span class="user-rating" style="color: #ededed">${rating}</span>`;
 }
 function getCountryFlag(country: string, nullIfUnknown = false) {
     if (country === 'XX' || country === 'Unknown') {
@@ -1008,19 +1008,20 @@ const userRatingCache = new Map<string, { algo: number; heuristic: number }>();
 });
 
 document.body.appendChild(statsWindow);
+const statsWindowX = Math.max(2, Math.min(74, ((windowObj.innerWidth - 320) / windowObj.innerWidth) * 100));
 handleWindow({
     window: statsWindow,
-    x: 2,
-    y: 50,
+    x: statsWindowX,
+    y: 8,
     height: 350,
     deletable: false,
     minimum: {
         opened: (toggle) => {
-            (statsWindow.querySelector('h2') as HTMLElement)!.style.display = 'block';
+            (statsWindow.querySelector('h2') as HTMLElement)!.style.display = 'none';
             (statsWindow.querySelector('.stats-content') as HTMLElement)!.style.display = 'block';
             (statsWindow.querySelector('.title-bar') as HTMLElement)!.style.display = 'block';
             (statsWindow.querySelector('#open') as HTMLElement).style.display = 'none';
-            (statsWindow.querySelector('.title-bar') as HTMLElement)!.style.color = 'black';
+            (statsWindow.querySelector('.title-bar') as HTMLElement)!.style.color = '#ededed';
             (statsWindow.querySelector('.title-bar') as HTMLElement)!.style.height = '20px';
             (statsWindow.querySelector('.title-bar .min-button') as HTMLElement)!.style.display = 'block';
             (statsWindow.querySelector('#backPage') as HTMLElement).innerText = 'Back Page';
@@ -1034,7 +1035,7 @@ handleWindow({
             statsWindow.style.width = '55px';
             (statsWindow.querySelector('h2') as HTMLElement)!.style.display = 'none';
             (statsWindow.querySelector('.stats-content') as HTMLElement)!.style.display = 'none';
-            (statsWindow.querySelector('.title-bar') as HTMLElement)!.style.color = 'white';
+            (statsWindow.querySelector('.title-bar') as HTMLElement)!.style.color = '#ededed';
             (statsWindow.querySelector('.title-bar') as HTMLElement)!.style.height = '20px';
             (statsWindow.querySelector('.title-bar .min-button') as HTMLElement)!.style.display = 'none';
             (statsWindow.querySelector('#open') as HTMLElement).style.display = 'block';
@@ -1051,3 +1052,12 @@ statsWindow.querySelector('#backPage')!.addEventListener('click', () => {
     getUsers(true);
 });
 applyFilters();
+
+
+// fxatcoder.jp からのリダイレクトなど、?user= 指定でそのユーザーの履歴ウィンドウを最初から開く
+const initialUserParam = new URLSearchParams(window.location.search).get('user');
+if (initialUserParam) {
+    openUserHistory(initialUserParam).catch((error) => {
+        console.error(`Failed to open history for ${initialUserParam}:`, error);
+    });
+}

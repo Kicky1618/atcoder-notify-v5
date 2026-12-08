@@ -1,41 +1,162 @@
-@use 'sass:color';
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
-@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+:root {
+    color-scheme: dark;
+    --background: #000000;
+    --foreground: #ededed;
+    --muted: #a1a1a1;
+    --subtle: #707070;
+    --panel: #0a0a0a;
+    --panel-hover: #111111;
+    --input: #101010;
+    --border: #2a2a2a;
+    --border-strong: #4d4d4d;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --font-sans:
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji';
+}
 
-$BG_COLOR: #1e1e1e;
-$TEXT_COLOR: #cccccc;
-$FONT: 'Playfair Display', serif;
+* {
+    box-sizing: border-box;
+}
 
 html {
-    background-color: $BG_COLOR;
+    min-height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+}
 
-    body {
-        color: $TEXT_COLOR;
-        font-family: $FONT;
-        text-align: center;
-        font-weight: 400;
-        margin: 0 auto;
-        padding: 0;
-        overflow-x: hidden;
-        max-width: 900px;
+body {
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    text-align: left;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+    background: var(--foreground);
+    color: var(--background);
+}
+
+a {
+    color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+.button-primary,
+.button-secondary {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        color 160ms ease,
+        background-color 160ms ease,
+        border-color 160ms ease,
+        transform 160ms ease;
+}
+
+button {
+    border: 1px solid var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+    padding: 0 16px;
+
+    &:hover {
+        background: #d7d7d7;
+        border-color: #d7d7d7;
     }
+}
+
+.button-primary {
+    border: 1px solid var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+    padding: 0 18px;
+
+    &:hover {
+        background: #d7d7d7;
+        border-color: #d7d7d7;
+    }
+}
+
+.button-secondary {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--foreground);
+    padding: 0 18px;
+
+    &:hover {
+        border-color: var(--border-strong);
+        background: var(--panel-hover);
+    }
+}
+
+input,
+select,
+textarea {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--input);
+    color: var(--foreground);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--foreground);
+    box-shadow: 0 0 0 1px var(--foreground);
+    outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--subtle);
+}
+
+main {
+    position: relative;
+    z-index: 1;
 }
 
 #background {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
+    inset: 0;
     z-index: -1;
-    .dot {
-        position: absolute;
-        width: 6px;
-        height: 6px;
-        background: radial-gradient(circle, $TEXT_COLOR 0%, transparent 100%);
-        border-radius: 50%;
-        opacity: 0.7;
+    overflow: hidden;
+    opacity: 0.42;
+    pointer-events: none;
+
+    canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
     }
 }
 
@@ -43,96 +164,146 @@ nav {
     position: fixed;
     top: 0;
     left: 0;
+    z-index: 20;
     width: 100%;
-    height: 60px;
-    background-color: rgba($BG_COLOR, 0.98);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-    z-index: 10;
+    height: 64px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
     .nav-wrapper {
-        max-width: 900px;
-        margin: 0 auto;
-        height: 100%;
         display: flex;
+        width: min(1120px, 100%);
+        height: 100%;
         align-items: center;
         justify-content: space-between;
+        margin: 0 auto;
         padding: 0 24px;
     }
+
     .brand-logo {
-        color: $TEXT_COLOR;
-        font-family: $FONT;
-        font-size: 1.7rem;
-        font-weight: 700;
-        letter-spacing: 2px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--foreground);
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
         text-decoration: none;
-        transition: color 0.2s;
-        &:hover {
-            color: color.adjust($TEXT_COLOR, $lightness: 15%);
+        white-space: nowrap;
+
+        .brand-mark {
+            width: 0;
+            height: 0;
+            border-right: 7px solid transparent;
+            border-bottom: 12px solid var(--foreground);
+            border-left: 7px solid transparent;
         }
     }
+
     ul {
         display: flex;
         align-items: center;
+        gap: 4px;
         margin: 0;
         padding: 0;
         list-style: none;
+
         li {
-            margin-left: 28px;
-            a {
-                color: $TEXT_COLOR;
-                font-size: 1.1rem;
-                text-decoration: none;
-                font-weight: 500;
-                padding: 6px 10px;
-                border-radius: 4px;
-                transition: background 0.2s, color 0.2s;
-                &:hover {
-                    background: rgba(255, 255, 255, 0.08);
-                    color: color.adjust($TEXT_COLOR, $lightness: 15%);
-                }
+            margin: 0;
+        }
+
+        a {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            border-radius: var(--radius-sm);
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 500;
+            padding: 0 11px;
+            text-decoration: none;
+            transition:
+                color 160ms ease,
+                background-color 160ms ease;
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.08);
+                color: var(--foreground);
             }
         }
     }
-    @media (max-width: 600px) {
-        .nav-wrapper {
-            flex-direction: column;
-            align-items: flex-start;
-            padding: 0 10px;
-        }
-        .brand-logo {
-            font-size: 1.2rem;
-            margin-bottom: 6px;
-        }
-        ul {
-            flex-direction: column;
-            width: 100%;
-            position: fixed;
-            top: 60px;
-            left: 0;
-            width: 100vw;
-            li {
-                background-color: #1e1e1e;
-                padding: 5px 20px;
-                width: 100%;
-            }
-        }
-    }
+
     #hamburger-button {
-        display: none;
-        cursor: pointer;
         position: fixed;
         top: 12px;
-        right: 20px;
-        color: white;
-        @media (max-width: 600px) {
+        right: 16px;
+        display: none;
+        width: 40px;
+        height: 40px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: rgba(0, 0, 0, 0.72);
+        color: var(--foreground);
+        padding: 0;
+
+        span {
             display: block;
+            width: 16px;
+            height: 1px;
+            margin: 3px 0;
+            background: currentColor;
+            transition:
+                transform 180ms ease,
+                opacity 180ms ease;
         }
-        i.material-icons {
-            font-size: 36px;
-            transition: transform 0.3s;
+
+        &.open {
+            span:first-child {
+                transform: translateY(3.5px) rotate(45deg);
+            }
+
+            span:last-child {
+                transform: translateY(-3.5px) rotate(-45deg);
+            }
         }
     }
 }
 
-main {
-    margin-top: 70px;
+@media (max-width: 720px) {
+    nav {
+        .nav-wrapper {
+            padding: 0 16px;
+        }
+
+        .brand-logo {
+            font-size: 14px;
+        }
+
+        ul {
+            position: fixed;
+            top: 64px;
+            left: 0;
+            width: 100%;
+            align-items: stretch;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.96);
+            padding: 8px 12px 12px;
+
+            a {
+                display: flex;
+                width: 100%;
+                min-height: 42px;
+                padding: 0 12px;
+            }
+        }
+
+        #hamburger-button {
+            display: flex;
+        }
+    }
 }

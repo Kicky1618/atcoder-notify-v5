@@ -10,67 +10,76 @@
     <body>
         <%- include("./components/header.ejs") %>
         <div id="background"></div>
-        <div class="container">
-            <div class="scene">
-                <h1>AtCoder Notify Bot</h1>
-                <span id="subtitle"></span>
-            </div>
-        </div>
-        <div class="container">
-            <div class="scene" id="scene2">
-                <h2>Features</h2>
-                <div id="feature-list-container">
-                    <ul id="feature-list">
-                        <li data-item="remind">Contest Reminder</li>
-                        <li data-item="notify">Submission Realtime Notify</li>
-                        <li data-item="web_dash">Web Dashboard</li>
-                        <li data-item="custom">Customization</li>
-                    </ul>
-                    <div id="feature-view">
-                        <div id="feature-view-content">
-                            <h3 id="feature-title">Contest Reminder</h3>
-                            <p id="feature-description">Get notified about upcoming contests.</p>
+        <main class="home-main">
+            <section class="container hero-container" aria-labelledby="hero-title">
+                <div class="scene hero-scene">
+                    <p class="eyebrow">AtCoder notification platform</p>
+                    <h1 id="hero-title">AtCoder Notify Bot</h1>
+                    <span id="subtitle"></span>
+                    <div class="hero-actions" aria-label="Primary actions">
+                        <a class="button-primary" href="/accounts/register">Get Started</a>
+                        <a class="button-secondary" href="/apps">Explore Apps</a>
+                    </div>
+                </div>
+            </section>
+            <section class="container" aria-labelledby="features-title">
+                <div class="scene" id="scene2">
+                    <p class="eyebrow">Features</p>
+                    <h2 id="features-title">Everything you need to stay ahead</h2>
+                    <p class="section-description">Contest reminders, realtime submission alerts, and rating insights in one focused dashboard.</p>
+                    <div id="feature-list-container">
+                        <ul id="feature-list">
+                            <li data-item="remind" tabindex="0"><span class="feature-label">Contest Reminder</span></li>
+                            <li data-item="notify" tabindex="0"><span class="feature-label">Submission Realtime Notify</span></li>
+                            <li data-item="web_dash" tabindex="0"><span class="feature-label">Web Dashboard</span></li>
+                            <li data-item="custom" tabindex="0"><span class="feature-label">Customization</span></li>
+                        </ul>
+                        <div id="feature-view">
+                            <div id="feature-view-content">
+                                <h3 id="feature-title">Contest Reminder</h3>
+                                <p id="feature-description">Get notified about upcoming contests.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-        <div class="container">
-            <div class="scene" id="scene3">
-                <h2>Apps</h2>
-                <div id="app-list">
-                    <a href="/apps/rating-simulator">
-                        <div class="app-container">
-                            <h3>
-                                AtCoder Rating Simulator
-                                <span class="subtitle"> (AtCoder Rating Simulator) </span>
-                            </h3>
-                            <p>
-                                Visualize and predict your next AtCoder rating based on hypothetical performance values. This tool helps you understand how
-                                different performances can affect your future rating using an interactive graph.
-                            </p>
-                        </div>
-                    </a>
-                    <a href="/apps/devitation">
-                        <div class="app-container">
-                            <h3>AtCoder Deviation</h3>
-                            <p>
-                                Convert your AtCoder rating into a deviation score (similar to a standardized test score). DevScore lets you see how your rating
-                                compares statistically to the rest of the userbase.
-                            </p>
-                        </div>
-                    </a>
-                    <a href="/apps/altcoder">
-                        <div class="app-container">
-                            <h3>AtCoder ABC/ARC/AGC Calculator</h3>
-                            <p>
-                                Estimate your current AtCoder rating as if you had only participated in ABC, ARC, or AGC contests. AltCoder simulates your
-                                alternate rating history to see how each contest series influences your standing.
-                            </p>
-                        </div>
-                    </a>
+            </section>
+            <section class="container" aria-labelledby="apps-title">
+                <div class="scene" id="scene3">
+                    <p class="eyebrow">Apps</p>
+                    <h2 id="apps-title">Tools for competitive programmers</h2>
+                    <div id="app-list">
+                        <a href="/apps/rating-simulator">
+                            <div class="app-container">
+                                <h3>
+                                    AtCoder Rating Simulator
+                                    <span class="subtitle">Performance-based prediction</span>
+                                </h3>
+                                <p>
+                                    Visualize and predict your next AtCoder rating based on hypothetical performance values with an interactive graph.
+                                </p>
+                            </div>
+                        </a>
+                        <a href="/apps/deviation">
+                            <div class="app-container">
+                                <h3>
+                                    AtCoder Deviation
+                                    <span class="subtitle">Statistical comparison</span>
+                                </h3>
+                                <p>Convert your rating into a deviation score and compare your standing against the rest of the userbase.</p>
+                            </div>
+                        </a>
+                        <a href="/apps/altcoder">
+                            <div class="app-container">
+                                <h3>
+                                    ABC/ARC/AGC Calculator
+                                    <span class="subtitle">Alternate rating history</span>
+                                </h3>
+                                <p>Estimate your rating as if you had only participated in a specific AtCoder contest series.</p>
+                            </div>
+                        </a>
+                    </div>
                 </div>
-            </div>
-        </div>
+            </section>
+        </main>
     </body>
 </html>

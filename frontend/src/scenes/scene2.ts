@@ -1,12 +1,17 @@
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import '../default';
+
+gsap.registerPlugin(SplitText);
+gsap.registerPlugin(ScrollTrigger);
 
 interface FeatureExplain {
     title: string;
     subtitle?: string;
     description: string;
 }
+
 const featureExplains: Record<string, FeatureExplain> = {
     remind: {
         title: 'Contest Reminder',
@@ -31,283 +36,95 @@ const featureExplains: Record<string, FeatureExplain> = {
     },
 };
 
-let isSmartphone = false;
-
 window.addEventListener('load', () => {
-    isSmartphone = window.innerWidth <= 768;
-    if (isSmartphone) {
-        gsap.set('#scene2 h2', { opacity: 1 });
-        gsap.set('#scene2 #feature-list', { opacity: 1 });
-        gsap.set('#scene2 #feature-list li', { textAlign: 'center' });
-        gsap.set('#feature-view', {
-            width: '100%',
-            height: '0vh',
-            position: 'absolute',
-            overflow: 'hidden',
-            top: '30vh',
-            paddingBottom: '0px',
-        });
-        const split = SplitText.create('#scene2 h2', { type: 'chars' });
-        const splitFeatureList = SplitText.create('#scene2 #feature-list', { type: 'lines' });
-        gsap.timeline({
-            scrollTrigger: {
-                trigger: '#scene2 h2',
-                start: 'top 80%',
-            },
-        })
-            .fromTo(
-                split.chars,
-                {
-                    y: '200px',
-                },
-                {
-                    duration: 0.5,
-                    x: '0px',
-                    y: '50px',
-                    stagger: 0.05,
-                    opacity: 1,
-                    ease: 'power3.out',
-                },
-            )
-            .fromTo(
-                splitFeatureList.lines,
-                {
-                    y: '-50px',
-                    opacity: 0,
-                },
-                {
-                    duration: 0.5,
-                    opacity: 1,
-                    y: '-150px',
-                    stagger: 0.2,
-                    ease: 'power3.out',
-                },
-            );
-        let isHidden = true;
-        let nowActiveElement: HTMLElement | null = null;
-        document.querySelectorAll('#scene2 #feature-list li').forEach((li) => {
-            const featureId = li.getAttribute('data-item') || '';
-            li.addEventListener('click', () => {
-                if (isHidden) {
-                    gsap.to('#feature-view', {
-                        duration: 0.5,
-                        opacity: 1,
-                        height: '40vh',
-                        paddingBottom: '50px',
-                        ease: 'power1.out',
-                    });
-                    document.getElementById('feature-title')!.innerHTML = featureExplains[featureId].title;
-                    document.getElementById('feature-description')!.innerHTML = featureExplains[featureId].description;
-                    const featureTitleSplit = SplitText.create('#feature-title', { type: 'words' });
-                    const featureDescriptionSplit = SplitText.create('#feature-description', {
-                        type: 'words',
-                    });
-                    gsap.fromTo(
-                        featureTitleSplit.words.concat(featureDescriptionSplit.words),
-                        {
-                            transform: 'rotateX(90deg)',
-                            opacity: 0,
-                        },
-                        {
-                            delay: 0.5,
-                            duration: 0.3,
-                            transform: 'rotateX(0deg)',
-                            stagger: 0.02,
-                            opacity: 1,
-                            ease: 'power3.out',
-                        },
-                    );
-                    gsap.to(li, {
-                        textShadow: '0px 0px 5px #ccc',
-                        duration: 0.5,
-                    });
-
-                    isHidden = false;
-                } else {
-                    const featureTitleSplit = SplitText.create('#feature-title', { type: 'words' });
-                    const featureDescriptionSplit = SplitText.create('#feature-description', {
-                        type: 'words',
-                    });
-                    gsap.to(featureTitleSplit.words.concat(featureDescriptionSplit.words), {
-                        duration: 0.3,
-                        transform: 'rotateX(90deg)',
-                        stagger: 0.02,
-                        opacity: 0,
-                        ease: 'power3.out',
-                    }).eventCallback('onComplete', () => {
-                        document.getElementById('feature-title')!.innerHTML = featureExplains[featureId].title;
-                        document.getElementById('feature-description')!.innerHTML = featureExplains[featureId].description;
-
-                        const featureTitleSplit = SplitText.create('#feature-title', { type: 'words' });
-                        const featureDescriptionSplit = SplitText.create('#feature-description', {
-                            type: 'words',
-                        });
-                        gsap.fromTo(
-                            featureTitleSplit.words.concat(featureDescriptionSplit.words),
-                            {
-                                transform: 'rotateX(90deg)',
-                                opacity: 0,
-                            },
-                            {
-                                duration: 0.3,
-                                transform: 'rotateX(0deg)',
-                                stagger: 0.02,
-                                opacity: 1,
-                                ease: 'power3.out',
-                            },
-                        );
-                    });
-
-                    gsap.to(nowActiveElement, {
-                        textShadow: '0px 0px 10px rgba(0, 0, 0, 0)',
-                        duration: 0.5,
-                    });
-                    gsap.to(li, {
-                        textShadow: '0px 0px 5px #ccc',
-                        duration: 0.5,
-                    });
-                }
-                nowActiveElement = li as HTMLElement;
-            });
-        });
-    } else {
-        gsap.set('#scene2 h2', { opacity: 1 });
-        gsap.set('#scene2 #feature-list', { opacity: 1 });
-        const split = SplitText.create('#scene2 h2', { type: 'chars' });
-        const splitFeatureList = SplitText.create('#scene2 #feature-list', { type: 'words,lines' });
-        gsap.timeline({
-            scrollTrigger: {
-                trigger: '#scene2 h2',
-                start: 'top 80%',
-            },
-        })
-            .fromTo(
-                split.chars,
-                {
-                    y: '200px',
-                },
-                {
-                    duration: 0.5,
-                    x: '-300px',
-                    y: '50px',
-                    stagger: 0.05,
-                    opacity: 1,
-                    ease: 'power3.out',
-                },
-            )
-            .from(splitFeatureList.lines, {
-                duration: 0.5,
-                y: '50px',
-                stagger: 0.2,
-                opacity: 0,
-                ease: 'power3.out',
-            });
-        let isHidden = true;
-        let nowActiveElement: HTMLElement | null = null;
-        document.querySelectorAll('#scene2 #feature-list li').forEach((li) => {
-            const featureId = li.getAttribute('data-item') || '';
-            // Create an arrow element and append it to each list item
-            const arrow = document.createElement('span');
-            arrow.textContent = '→';
-            arrow.style.display = 'inline-block';
-            arrow.style.marginLeft = '8px';
-            li.appendChild(arrow);
-            gsap.set(arrow, { opacity: 0.5 });
-            // Animate the arrow to slide horizontally on hover
-            const animation = gsap.to(arrow, {
-                paused: true,
-                duration: 0.2,
-                x: isSmartphone ? 10 : 30,
-                opacity: 1,
-                ease: 'power3.out',
-            });
-            li.addEventListener('mouseenter', () => {
-                animation.play();
-            });
-            li.addEventListener('mouseleave', () => {
-                animation.reverse();
-            });
-            li.addEventListener('click', () => {
-                if (isHidden) {
-                    gsap.to(document.getElementById('feature-view'), {
-                        duration: 0.5,
-                        opacity: 1,
-                        width: '50vw',
-                        ease: 'power1.out',
-                    });
-                    document.getElementById('feature-title')!.innerHTML = featureExplains[featureId].title;
-                    document.getElementById('feature-description')!.innerHTML = featureExplains[featureId].description;
-                    const featureTitleSplit = SplitText.create('#feature-title', { type: 'words' });
-                    const featureDescriptionSplit = SplitText.create('#feature-description', {
-                        type: 'words',
-                    });
-                    gsap.fromTo(
-                        featureTitleSplit.words.concat(featureDescriptionSplit.words),
-                        {
-                            transform: 'rotateX(90deg)',
-                            opacity: 0,
-                        },
-                        {
-                            delay: 0.5,
-                            duration: 0.3,
-                            transform: 'rotateX(0deg)',
-                            stagger: 0.02,
-                            opacity: 1,
-                            ease: 'power3.out',
-                        },
-                    );
-                    gsap.to(li, {
-                        textShadow: '0px 0px 5px #ccc',
-                        duration: 0.5,
-                    });
-
-                    isHidden = false;
-                } else {
-                    const featureTitleSplit = SplitText.create('#feature-title', { type: 'words' });
-                    const featureDescriptionSplit = SplitText.create('#feature-description', {
-                        type: 'words',
-                    });
-                    gsap.to(featureTitleSplit.words.concat(featureDescriptionSplit.words), {
-                        duration: 0.3,
-                        transform: 'rotateX(90deg)',
-                        stagger: 0.02,
-                        opacity: 0,
-                        ease: 'power3.out',
-                    }).eventCallback('onComplete', () => {
-                        document.getElementById('feature-title')!.innerHTML = featureExplains[featureId].title;
-                        document.getElementById('feature-description')!.innerHTML = featureExplains[featureId].description;
-
-                        const featureTitleSplit = SplitText.create('#feature-title', { type: 'words' });
-                        const featureDescriptionSplit = SplitText.create('#feature-description', {
-                            type: 'words',
-                        });
-                        gsap.fromTo(
-                            featureTitleSplit.words.concat(featureDescriptionSplit.words),
-                            {
-                                transform: 'rotateX(90deg)',
-                                opacity: 0,
-                            },
-                            {
-                                duration: 0.3,
-                                transform: 'rotateX(0deg)',
-                                stagger: 0.02,
-                                opacity: 1,
-                                ease: 'power3.out',
-                            },
-                        );
-                    });
-
-                    gsap.to(nowActiveElement, {
-                        textShadow: '0px 0px 10px rgba(0, 0, 0, 0)',
-                        duration: 0.5,
-                    });
-                    gsap.to(li, {
-                        textShadow: '0px 0px 5px #ccc',
-                        duration: 0.5,
-                    });
-                }
-                nowActiveElement = li as HTMLElement;
-            });
-        });
+    const featureItems = Array.from(document.querySelectorAll<HTMLElement>('#scene2 #feature-list li'));
+    const featureTitle = document.getElementById('feature-title');
+    const featureDescription = document.getElementById('feature-description');
+    if (!featureTitle || !featureDescription || featureItems.length === 0) {
+        return;
     }
+
+    const activateFeature = (item: HTMLElement) => {
+        const featureId = item.dataset.item || '';
+        const feature = featureExplains[featureId];
+        if (!feature) {
+            return;
+        }
+
+        featureItems.forEach((featureItem) => {
+            featureItem.classList.toggle('active', featureItem === item);
+            featureItem.setAttribute('aria-pressed', String(featureItem === item));
+        });
+
+        featureTitle.innerHTML = feature.title;
+        featureDescription.innerHTML = feature.description;
+        gsap.fromTo(
+            [featureTitle, featureDescription],
+            { opacity: 0, y: 8 },
+            { opacity: 1, y: 0, duration: 0.28, stagger: 0.05, ease: 'power2.out', overwrite: true },
+        );
+    };
+
+    featureItems.forEach((item) => {
+        const arrow = document.createElement('span');
+        arrow.className = 'feature-arrow';
+        arrow.textContent = '→';
+        item.appendChild(arrow);
+        item.setAttribute('role', 'button');
+        item.setAttribute('aria-pressed', 'false');
+        item.addEventListener('click', () => activateFeature(item));
+        item.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                activateFeature(item);
+            }
+        });
+    });
+    activateFeature(featureItems[0]);
+
+    const split = SplitText.create('#scene2 h2', { type: 'words,chars' });
+    gsap.timeline({
+        scrollTrigger: {
+            trigger: '#scene2 h2',
+            start: 'top 82%',
+        },
+    })
+        .from(split.chars, {
+            duration: 0.36,
+            y: 24,
+            opacity: 0,
+            stagger: 0.008,
+            ease: 'power3.out',
+        })
+        .from(
+            '#scene2 .section-description',
+            {
+                duration: 0.3,
+                y: 12,
+                opacity: 0,
+                ease: 'power2.out',
+            },
+            '-=0.2',
+        )
+        .from(
+            '#feature-list li',
+            {
+                duration: 0.3,
+                y: 14,
+                opacity: 0,
+                stagger: 0.035,
+                ease: 'power2.out',
+            },
+            '-=0.15',
+        )
+        .from(
+            '#feature-view',
+            {
+                duration: 0.34,
+                y: 18,
+                opacity: 0,
+                ease: 'power2.out',
+            },
+            '-=0.25',
+        );
 });

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>AtCoder Deviation</title>
+        <link rel="stylesheet" href="/static/default.css" />
+        <link rel="stylesheet" href="/static/tool.css" />
+        <script src="/static/deviation.js" type="module"></script>
+    </head>
+    <body>
+        <%- include("../components/header.ejs") %>
+        <div id="background"></div>
+        <main class="tool-page">
+            <section class="tool-hero">
+                <p class="eyebrow">Statistics</p>
+                <h1>AtCoder Deviation</h1>
+                <p class="lead">Convert an AtCoder rating into a T-score and compare it with the distribution of the tracked userbase.</p>
+            </section>
+            <section class="tool-panel" aria-label="Deviation calculator">
+                <div class="tool-controls">
+                    <div class="segmented-control" role="tablist" aria-label="Input mode">
+                        <button type="button" class="active" data-mode="username" aria-selected="true">With Username</button>
+                        <button type="button" data-mode="rating" aria-selected="false">With Rating</button>
+                    </div>
+                    <label class="input-group" id="username-input-group">
+                        <span>AtCoder username</span>
+                        <input type="text" id="deviation-username" placeholder="chokudai" autocomplete="off" />
+                    </label>
+                    <label class="input-group" id="rating-input-group" hidden>
+                        <span>Rating</span>
+                        <input type="number" id="deviation-rating" value="1600" min="0" />
+                    </label>
+                </div>
+                <p class="status-message" id="status-message">Enter a username or rating to calculate deviation scores.</p>
+                <div class="table-wrapper">
+                    <table class="tool-table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th class="numeric">Rating</th>
+                                <th class="numeric">T-Score</th>
+                                <th class="numeric">Average</th>
+                                <th class="numeric">Std. Dev.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deviation-table-body">
+                            <tr>
+                                <td colspan="5" class="muted">No data yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </body>
+</html>

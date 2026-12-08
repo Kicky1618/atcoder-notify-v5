@@ -15,6 +15,8 @@ export default defineConfig({
                 apps: path.resolve(__dirname, 'src/apps/apps.ts'),
                 users: path.resolve(__dirname, 'src/apps/users.ts'),
                 rating_simulator: path.resolve(__dirname, 'src/apps/rating_simulator/index.ts'),
+                deviation: path.resolve(__dirname, 'src/apps/deviation/index.ts'),
+                altcoder: path.resolve(__dirname, 'src/apps/altcoder/index.ts'),
                 default: path.resolve(__dirname, 'src/default.ts'),
             },
             output: {
