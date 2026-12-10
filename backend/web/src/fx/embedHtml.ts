@@ -14,7 +14,6 @@ export interface UserEmbedData {
     maxHeuristicRating: number | null;
     contestCount: number;
     acCount: number;
-    submissionCount: number;
 }
 
 export interface UserEmbedRenderOptions {

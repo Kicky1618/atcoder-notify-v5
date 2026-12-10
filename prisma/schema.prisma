@@ -59,7 +59,8 @@ model submissions {
   time         Int              @default(-1)
   memory       Int              @default(-1)
 
-  @@index([userId], name: "userId")
+  // userId 単体の検索にもそのまま使えるよう、status 付きの複合indexにする
+  @@index([userId, status], name: "userId")
   @@index([datetime], name: "datetime")
   @@index([status], name: "status")
   @@index([language], name: "language")
