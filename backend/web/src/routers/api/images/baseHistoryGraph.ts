@@ -1,6 +1,6 @@
 import { Database } from '../../../database';
 import { normalizeRating } from '../../../utils/rating';
-import { createSVGCircle, createSVGLine, createSVGMessageBox, createSVGText, getRatingColor } from './svgHelpers';
+import { createSVGCircle, createSVGDoubleStrokePath, createSVGLine, createSVGMessageBox, createSVGText, getRatingColor } from './svgHelpers';
 import type { GraphFeature } from './features/GraphFeature';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -27,7 +27,8 @@ export class BaseHistoryGraph {
     private features: GraphFeature[] = [];
 
     /* 履歴データ (lazy-load) */
-    private ratingHistory: { contest: { title: string; endTime: Date }; newRating: number; performance: number }[] = [];
+    private ratingHistory: { contest: { title: string; endTime: Date }; newRating: number; oldRating: number; performance: number; place: number }[] = [];
+    private submissionTimesPromise: Promise<{ datetime: Date }[]> | null = null;
 
     /* 計算済み境界値 */
     private drawingMinTime = 0;
@@ -74,13 +75,13 @@ export class BaseHistoryGraph {
         parts.push(this.drawBackground());
 
         /* ─ 背面 Feature ─ */
-        for (const f of below) parts.push(await f.render());
+        parts.push(...(await Promise.all(below.map((f) => f.render()))));
 
         /* ─ レーティング折れ線 ─ */
         parts.push(this.drawRatingPolyline());
 
         /* ─ 前面 Feature ─ */
-        for (const f of above) parts.push(await f.render());
+        parts.push(...(await Promise.all(above.map((f) => f.render()))));
 
         return this.wrapSVG(parts.join(''), this.height);
     }
@@ -130,7 +131,7 @@ export class BaseHistoryGraph {
 
         this.ratingHistory = await Database.getDatabase().userRatingChangeEvent.findMany({
             where: { user: { name: this.userName }, isHeuristic: this.isHeuristic, isRated: true },
-            select: { contest: true, newRating: true, performance: true },
+            select: { contest: true, newRating: true, oldRating: true, performance: true, place: true },
             orderBy: { contest: { endTime: 'asc' } },
         });
 
@@ -158,14 +159,7 @@ export class BaseHistoryGraph {
             this.drawingMaxRating = Math.max(this.drawingMaxRating, maxPerf + 300);
         }
         if (this.hasSubmissionFeature()) {
-            console.log(`Fetching submission times for user: ${this.userName}, heuristic: ${this.isHeuristic}`);
-            const db = Database.getDatabase();
-
-            const subs = await db.submissions.findMany({
-                where: { user: { name: this.userName }, task: { contest: { isHeuristic: this.isHeuristic } } },
-                select: { datetime: true },
-            });
-            subs.sort((a, b) => a.datetime.getTime() - b.datetime.getTime());
+            const subs = await this.getSubmissionTimes();
             const oldest = subs[0];
             const newest = subs[subs.length - 1];
 
@@ -293,27 +287,12 @@ export class BaseHistoryGraph {
 
     /** レーティング推移折れ線 + ドット + Highest 吹き出し */
     private drawRatingPolyline(): string {
-        const lines: string[] = [];
+        const points = this.ratingHistory.map((ev) => [this.getX(ev.contest.endTime.getTime()), this.getY(ev.newRating)] as const);
+        const lines = createSVGDoubleStrokePath(points, '#aaa', 2, '#fff', 0.5);
         const circles: string[] = [];
 
         for (let i = 0; i < this.ratingHistory.length; ++i) {
             const ev = this.ratingHistory[i];
-
-            if (i) {
-                const prev = this.ratingHistory[i - 1];
-                lines.push(
-                    createSVGLine({
-                        x1: this.getX(prev.contest.endTime.getTime()),
-                        y1: this.getY(prev.newRating),
-                        x2: this.getX(ev.contest.endTime.getTime()),
-                        y2: this.getY(ev.newRating),
-                        doubleLine: { outerLineColor: '#aaa', outerLineWidth: 2 },
-                        lineColor: '#fff',
-                        lineWidth: 0.5,
-                    }),
-                );
-            }
-
             const highlight = i === this.maxRatingIndex;
             circles.push(
                 createSVGCircle({
@@ -340,17 +319,12 @@ export class BaseHistoryGraph {
             width: 80,
         });
 
-        return `<g>${lines.join('')}${circles.join('')}${message}</g>`;
+        return `<g>${lines}${circles.join('')}${message}</g>`;
     }
 
     /** ヘッダー部 (最新コンテストの rating / diff / 順位) */
     private async drawRatingHeader(): Promise<string> {
-        const [latest] = await Database.getDatabase().userRatingChangeEvent.findMany({
-            where: { user: { name: this.userName }, isHeuristic: this.isHeuristic, isRated: true },
-            select: { contest: true, newRating: true, oldRating: true, place: true },
-            orderBy: { contest: { endTime: 'desc' } },
-            take: 1,
-        });
+        const latest = this.ratingHistory[this.ratingHistory.length - 1];
 
         if (!latest) return '';
 
@@ -433,15 +407,27 @@ export class BaseHistoryGraph {
         return this.features.some((f) => f.kind === 'submission');
     }
 
+    /** submission feature と bounds 計算で共有する提出時刻一覧 */
+    public getSubmissionTimes(): Promise<{ datetime: Date }[]> {
+        if (!this.submissionTimesPromise) {
+            this.submissionTimesPromise = Database.getDatabase()
+                .submissions.findMany({
+                    where: { user: { name: this.userName }, task: { contest: { isHeuristic: this.isHeuristic } } },
+                    select: { datetime: true },
+                    orderBy: { datetime: 'asc' },
+                })
+                .catch((error) => {
+                    this.submissionTimesPromise = null;
+                    throw error;
+                });
+        }
+        return this.submissionTimesPromise;
+    }
+
     /** <svg> ラッパ */
     private wrapSVG(inner: string, height: number): string {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="${this.width + (this.hasSubmissionFeature() ? 40 : 0)}" height="${height}"
       viewBox="0 0 ${this.width + (this.hasSubmissionFeature() ? 40 : 0)} ${height}">
-      <defs>
-        <filter id="drop-shadow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="720" height="440">
-          <feDropShadow dx="1" dy="2" stdDeviation="3" flood-color="black" flood-opacity="0.3"/>
-        </filter>
-      </defs>
       <rect width="100%" height="100%" fill="#fff"/>
       ${inner}
     </svg>`;

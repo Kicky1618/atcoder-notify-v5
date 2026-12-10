@@ -1,5 +1,9 @@
 import { TextMeasurer } from '../../../utils/images/measurer';
 
+export function formatSVGNumber(value: number): string {
+    return Number(value.toFixed(2)).toString();
+}
+
 interface LineProps {
     x1: number;
     y1: number;
@@ -18,8 +22,22 @@ export function createSVGLine({ x1, y1, x2, y2, doubleLine, lineColor, lineWidth
     lineColor = lineColor || 'black';
     lineWidth = lineWidth || 1;
 
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${outerLineColor}" stroke-width="${outerLineWidth}" />
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineColor}" stroke-width="${lineWidth}" />`;
+    const x1Text = formatSVGNumber(x1);
+    const y1Text = formatSVGNumber(y1);
+    const x2Text = formatSVGNumber(x2);
+    const y2Text = formatSVGNumber(y2);
+    const outer = outerLineWidth
+        ? `<line x1="${x1Text}" y1="${y1Text}" x2="${x2Text}" y2="${y2Text}" stroke="${outerLineColor}" stroke-width="${outerLineWidth}" />`
+        : '';
+    return `${outer}<line x1="${x1Text}" y1="${y1Text}" x2="${x2Text}" y2="${y2Text}" stroke="${lineColor}" stroke-width="${lineWidth}" />`;
+}
+
+export function createSVGDoubleStrokePath(points: readonly (readonly [number, number])[], outerLineColor: string, outerLineWidth: number, lineColor: string, lineWidth: number): string {
+    if (points.length < 2) return '';
+    const d = points
+        .map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${formatSVGNumber(x)} ${formatSVGNumber(y)}`)
+        .join('');
+    return `<path d="${d}" fill="none" stroke="${outerLineColor}" stroke-width="${outerLineWidth}" /><path d="${d}" fill="none" stroke="${lineColor}" stroke-width="${lineWidth}" />`;
 }
 interface CircleProps {
     cx: number;
@@ -34,7 +52,7 @@ export function createSVGCircle({ cx, cy, r, fillColor, strokeWidth, strokeColor
     strokeWidth = strokeWidth || 1;
     strokeColor = strokeColor || 'black';
 
-    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`;
+    return `<circle cx="${formatSVGNumber(cx)}" cy="${formatSVGNumber(cy)}" r="${r}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`;
 }
 interface TextProps {
     x: number;
@@ -55,19 +73,17 @@ export function createSVGText({ x, y, text, fontSize, fontFamily, fillColor, tex
     textAlign = textAlign || 'start';
     textBaseline = textBaseline || 'middle';
     let scaleX = 1;
+    const xText = formatSVGNumber(x);
+    const yText = formatSVGNumber(y);
     if (maxLength) {
         const measuredText = textMeasurer.measure(text, `${fontSize}px ${fontFamily}`);
         if (measuredText > maxLength) {
             scaleX = measuredText / maxLength;
-            return `<text x="${
-                x * scaleX
-            }" y="${y}" font-size="${fontSize}" font-family="${fontFamily}" fill="${fillColor}" text-anchor="${textAlign}" dominant-baseline="${textBaseline}" transform="scale(${
-                1 / scaleX
-            }, 1)">${text}</text>`;
+            return `<text x="${formatSVGNumber(x * scaleX)}" y="${yText}" font-size="${fontSize}" font-family="${fontFamily}" fill="${fillColor}" text-anchor="${textAlign}" dominant-baseline="${textBaseline}" transform="scale(${1 / scaleX}, 1)">${text}</text>`;
         }
     }
 
-    return `<text x="${x}" y="${y}" font-size="${fontSize}" font-family="${fontFamily}" fill="${fillColor}" text-anchor="${textAlign}" dominant-baseline="${textBaseline}">${text}</text>`;
+    return `<text x="${xText}" y="${yText}" font-size="${fontSize}" font-family="${fontFamily}" fill="${fillColor}" text-anchor="${textAlign}" dominant-baseline="${textBaseline}">${text}</text>`;
 }
 
 interface MessageBoxProps {
@@ -107,7 +123,7 @@ export function createSVGMessageBox({ fromX, fromY, toX, toY, text, fontSize, fo
         lineColor: '#fff',
         lineWidth: 1,
     });
-    let boxSVG = `<rect x="${toX - width / 2}" y="${toY - 10}" width="${width}" height="20" fill="${bgColor}" stroke="#888" stroke-width="0.5" rx="2" />`;
+    let boxSVG = `<rect x="${formatSVGNumber(toX - width / 2)}" y="${formatSVGNumber(toY - 10)}" width="${width}" height="20" fill="${bgColor}" stroke="#888" stroke-width="0.5" rx="2" />`;
     return boxLineSVG + boxSVG + textSVG;
 }
 export function getRatingColor(rating: number): { color: string; alpha: number } {

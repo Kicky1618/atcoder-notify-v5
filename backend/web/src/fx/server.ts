@@ -1,5 +1,4 @@
 import express from 'express';
-import sharp from 'sharp';
 import { buildContestEmbedHtml, buildNotFoundHtml, buildProblemEmbedHtml, buildSimpleNotFoundHtml, buildSubmissionEmbedHtml, buildUserEmbedHtml } from './embedHtml';
 import { getUserEmbedData } from './userData';
 import { buildUserCardSVG, OG_CARD_HEIGHT, OG_CARD_WIDTH } from './userCard';
@@ -10,6 +9,7 @@ import { getContestEmbedData } from './contestData';
 import { buildProblemCardSVG } from './problemCard';
 import { getProblemEmbedData } from './problemData';
 import { isBrowser } from './utils';
+import { rasterizeSvgToPng } from '../utils/images/rasterizeSvg';
 
 const HTML_CACHE_CONTROL = 'public, max-age=300';
 const IMAGE_CACHE_CONTROL = 'public, max-age=3600';
@@ -25,9 +25,9 @@ function getCardCacheTTL(cacheKey: string): number {
 }
 
 interface CardCacheEntry {
-    png: Buffer;
     svg: string;
     createdAt: number;
+    pngPromise?: Promise<Buffer>;
 }
 const cardCache = new Map<string, CardCacheEntry>();
 
@@ -89,13 +89,10 @@ async function generateCard(cacheKey: string, buildSVG: () => Promise<string> | 
         inflight = (async () => {
             const startedAt = process.hrtime.bigint();
             const svg = await buildSVG();
-            const svgDoneAt = process.hrtime.bigint();
-            const png = await sharp(Buffer.from(svg), { density: 144 }).resize(OG_CARD_WIDTH, OG_CARD_HEIGHT).png().toBuffer();
-            const entry: CardCacheEntry = { png, svg, createdAt: Date.now() };
+            const entry: CardCacheEntry = { svg, createdAt: Date.now() };
             setCachedCard(cacheKey, entry);
-            const svgMs = Number(svgDoneAt - startedAt) / 1e6;
-            const totalMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
-            console.log(`[fx] generated card ${cacheKey}: ${totalMs.toFixed(0)}ms (svg: ${svgMs.toFixed(0)}ms, raster: ${(totalMs - svgMs).toFixed(0)}ms)`);
+            const svgMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+            console.log(`[fx] generated card SVG ${cacheKey}: ${svgMs.toFixed(0)}ms`);
             return entry;
         })();
         inflightCards.set(cacheKey, inflight);
@@ -105,9 +102,28 @@ async function generateCard(cacheKey: string, buildSVG: () => Promise<string> | 
     return inflight;
 }
 
+function getCardPng(cacheKey: string, card: CardCacheEntry): Promise<Buffer> {
+    if (!card.pngPromise) {
+        const startedAt = process.hrtime.bigint();
+        card.pngPromise = rasterizeSvgToPng(card.svg)
+            .then((png) => {
+                const rasterMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+                console.log(`[fx] rasterized card ${cacheKey}: ${rasterMs.toFixed(0)}ms`);
+                return png;
+            })
+            .catch((error) => {
+                card.pngPromise = undefined;
+                throw error;
+            });
+    }
+    return card.pngPromise;
+}
+
 /** キャッシュを温めるためにバックグラウンドで生成だけ行う (Embed HTML応答時に先行実行する) */
 function prewarmCard(cacheKey: string, buildSVG: () => Promise<string> | string): void {
-    generateCard(cacheKey, buildSVG).catch((error) => console.error(`[fx] prewarm failed for ${cacheKey}:`, error));
+    generateCard(cacheKey, buildSVG)
+        .then((card) => getCardPng(cacheKey, card))
+        .catch((error) => console.error(`[fx] prewarm failed for ${cacheKey}:`, error));
 }
 
 /** SVGをキャッシュ付きでPNG/SVGとして返す共通処理。buildSVG はキャッシュミス時だけ呼ばれる */
@@ -119,7 +135,7 @@ async function respondWithCard(req: express.Request, res: express.Response, cach
         res.type('image/svg+xml').send(card.svg);
         return;
     }
-    res.type('image/png').send(card.png);
+    res.type('image/png').send(await getCardPng(cacheKey, card));
 }
 
 
