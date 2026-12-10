@@ -1,16 +1,80 @@
 import { Prisma } from '@prisma/client';
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { getHistoryImage, getUserRatingImage } from './images/history';
-import sharp from 'sharp';
 import { z } from 'zod';
 import { Database } from '../../database';
-sharp.cache({
-    memory: 200,
-    files: 0,
-    items: 0,
-});
+import { rasterizeSvgToPng } from '../../utils/images/rasterizeSvg';
 
 const router = Router();
+
+const HISTORY_IMAGE_CACHE_TTL_MS = 10 * 60 * 1000;
+const HISTORY_IMAGE_CACHE_LIMIT = 200;
+
+interface HistoryImageCacheEntry {
+    svg: string;
+    createdAt: number;
+    pngPromise?: Promise<Buffer>;
+}
+
+const historyImageCache = new Map<string, HistoryImageCacheEntry>();
+const inflightHistoryImages = new Map<string, Promise<HistoryImageCacheEntry>>();
+
+function getCachedHistoryImage(key: string): HistoryImageCacheEntry | null {
+    const entry = historyImageCache.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.createdAt > HISTORY_IMAGE_CACHE_TTL_MS) {
+        historyImageCache.delete(key);
+        return null;
+    }
+    return entry;
+}
+
+async function generateHistoryImage(key: string, buildSVG: () => Promise<string>): Promise<HistoryImageCacheEntry> {
+    const cached = getCachedHistoryImage(key);
+    if (cached) return cached;
+
+    let inflight = inflightHistoryImages.get(key);
+    if (!inflight) {
+        inflight = (async () => {
+            const entry: HistoryImageCacheEntry = { svg: await buildSVG(), createdAt: Date.now() };
+            if (historyImageCache.size >= HISTORY_IMAGE_CACHE_LIMIT) {
+                const oldest = historyImageCache.keys().next().value;
+                if (oldest !== undefined) historyImageCache.delete(oldest);
+            }
+            historyImageCache.set(key, entry);
+            return entry;
+        })();
+        inflightHistoryImages.set(key, inflight);
+        inflight.catch(() => undefined).finally(() => inflightHistoryImages.delete(key));
+    }
+    return inflight;
+}
+
+function getHistoryImagePng(entry: HistoryImageCacheEntry): Promise<Buffer> {
+    if (!entry.pngPromise) {
+        entry.pngPromise = rasterizeSvgToPng(entry.svg).catch((error) => {
+            entry.pngPromise = undefined;
+            throw error;
+        });
+    }
+    return entry.pngPromise;
+}
+
+function historyImageCacheKey(kind: 'rating' | 'ratingGraph', name: string, query: { isHeuristic?: unknown; withPerformance?: unknown; withSubmissions?: unknown }): string {
+    return JSON.stringify([kind, name, query.isHeuristic === 'true', query.withPerformance === 'true', query.withSubmissions === 'true']);
+}
+
+async function respondWithHistoryImage(req: Request, res: Response, kind: 'rating' | 'ratingGraph', buildSVG: () => Promise<string>) {
+    const entry = await generateHistoryImage(historyImageCacheKey(kind, req.params.name, req.query), buildSVG);
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    if (req.path.endsWith('.png')) {
+        res.setHeader('Content-Type', 'image/png');
+        res.send(await getHistoryImagePng(entry));
+        return;
+    }
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.send(entry.svg);
+}
 
 function mapRatingInv(rating: number) {
     if (rating <= 0) {
@@ -519,28 +583,12 @@ router.get('/detail/:name/submissions/:submissionId', async (req, res) => {
 router.get(['/detail/:name/rating.svg', '/detail/:name/rating.png'], async (req, res) => {
     const { name } = req.params;
     const { isHeuristic, withPerformance, withSubmissions } = req.query;
-    const svg = await getUserRatingImage(name, isHeuristic === 'true', withPerformance === 'true', withSubmissions === 'true');
-    if (req.path.endsWith('.png')) {
-        res.setHeader('Content-Type', 'image/png');
-        const pngBuffer = await sharp(Buffer.from(svg)).png().toBuffer();
-        res.send(pngBuffer);
-        return;
-    }
-    res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(svg);
+    await respondWithHistoryImage(req, res, 'rating', () => getUserRatingImage(name, isHeuristic === 'true', withPerformance === 'true', withSubmissions === 'true'));
 });
 router.get(['/detail/:name/ratingGraph.svg', '/detail/:name/ratingGraph.png'], async (req, res) => {
     const { name } = req.params;
     const { isHeuristic, withPerformance, withSubmissions } = req.query;
-    const svg = await getHistoryImage(name, isHeuristic === 'true', withPerformance === 'true', withSubmissions === 'true');
-    if (req.path.endsWith('.png')) {
-        res.setHeader('Content-Type', 'image/png');
-        const pngBuffer = await sharp(Buffer.from(svg)).png().toBuffer();
-        res.send(pngBuffer);
-        return;
-    }
-    res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(svg);
+    await respondWithHistoryImage(req, res, 'ratingGraph', () => getHistoryImage(name, isHeuristic === 'true', withPerformance === 'true', withSubmissions === 'true'));
 });
 
 export default router;

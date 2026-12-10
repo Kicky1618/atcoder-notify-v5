@@ -1,8 +1,6 @@
 import type { GraphFeature } from './GraphFeature';
 import type { BaseHistoryGraph } from '../baseHistoryGraph';
-import { Database } from '../../../../database';
-import { createSVGLine, createSVGText } from '../svgHelpers';
-import { submissions as SubmissionRecord } from '@prisma/client';
+import { createSVGDoubleStrokePath, createSVGLine, createSVGText } from '../svgHelpers';
 
 export class SubmissionGraphFeature implements GraphFeature {
     readonly kind = 'submission' as const;
@@ -12,7 +10,7 @@ export class SubmissionGraphFeature implements GraphFeature {
     constructor(private graph: BaseHistoryGraph) { }
 
     async render(): Promise<string> {
-        const { submissions } = await this.fetchSubmissions();
+        const submissions = await this.graph.getSubmissionTimes();
         if (submissions.length === 0) return '';
 
         const getX = (t: number) => this.graph.getX(t);
@@ -74,47 +72,24 @@ export class SubmissionGraphFeature implements GraphFeature {
             );
         }
 
-        /* 折れ線 */
-        const polyLines: string[] = [];
-        let lastX = 0,
-            lastY = 0;
+        /* 折れ線。1点ピクセル未満の提出は間引きつつ、大量の <line> ではなく path にまとめる */
+        const points: (readonly [number, number])[] = [];
+        let lastX = 0;
         for (let i = 0; i < submissions.length; ++i) {
             const sub = submissions[i];
             const x = getX(sub.datetime.getTime());
             const y = getY(i);
             if (i === 0) {
+                points.push([x, y]);
                 lastX = x;
-                lastY = y;
                 continue;
             }
             if (Math.floor(x) - Math.floor(lastX) < 1 && i < submissions.length - 1) continue;
-            polyLines.push(
-                createSVGLine({
-                    x1: lastX,
-                    y1: lastY,
-                    x2: x,
-                    y2: y,
-                    doubleLine: { outerLineColor: '#000', outerLineWidth: 2 },
-                    lineColor: '#faf',
-                    lineWidth: 1.5,
-                }),
-            );
+            points.push([x, y]);
             lastX = x;
-            lastY = y;
         }
+        const polyLine = createSVGDoubleStrokePath(points, '#000', 2, '#faf', 1.5);
 
-        return `<g class="submissions">${gridLines.join('')}${labels.join('')}${polyLines.join('')}</g>`;
-    }
-
-    private async fetchSubmissions() {
-        const subs = (await Database.getDatabase().submissions.findMany({
-            where: {
-                user: { name: (this.graph as any).userName },
-                task: { contest: { isHeuristic: (this.graph as any).isHeuristic } },
-            },
-            orderBy: { datetime: 'asc' },
-        })) as SubmissionRecord[];
-
-        return { submissions: subs };
+        return `<g class="submissions">${gridLines.join('')}${labels.join('')}${polyLine}</g>`;
     }
 }

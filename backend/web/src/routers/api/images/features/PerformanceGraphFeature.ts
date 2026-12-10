@@ -1,6 +1,6 @@
 import type { GraphFeature } from './GraphFeature';
 import type { BaseHistoryGraph } from '../baseHistoryGraph';
-import { createSVGCircle, createSVGLine, getRatingColor } from '../svgHelpers';
+import { createSVGCircle, createSVGDoubleStrokePath, createSVGLine, getRatingColor } from '../svgHelpers';
 import { normalizeRating } from '../../../../utils/rating';
 
 export class PerformanceGraphFeature implements GraphFeature {
@@ -15,27 +15,13 @@ export class PerformanceGraphFeature implements GraphFeature {
         if (!history.length) return '';
 
         /* 折れ線 & ドット */
-        const lines: string[] = [];
+        const points = history.map((ev: any) => [this.graph.getX(ev.contest.endTime.getTime()), this.graph.getY(normalizeRating(ev.performance))] as const);
+        const lines = createSVGDoubleStrokePath(points, '#faa', 1, '#fff', 0.5);
         const circles: string[] = [];
 
         for (let i = 0; i < history.length; ++i) {
             const ev = history[i];
             const perfY = this.graph.getY(normalizeRating(ev.performance));
-
-            if (i) {
-                const prev = history[i - 1];
-                lines.push(
-                    createSVGLine({
-                        x1: this.graph.getX(prev.contest.endTime.getTime()),
-                        y1: this.graph.getY(normalizeRating(prev.performance)),
-                        x2: this.graph.getX(ev.contest.endTime.getTime()),
-                        y2: perfY,
-                        doubleLine: { outerLineColor: '#faa', outerLineWidth: 1 },
-                        lineColor: '#fff',
-                        lineWidth: 0.5,
-                    }),
-                );
-            }
 
             circles.push(
                 createSVGCircle({
@@ -63,6 +49,6 @@ export class PerformanceGraphFeature implements GraphFeature {
                 y - 16
             }" font-size="12" font-family="Lato" fill="#000" text-anchor="middle" dominant-baseline="middle">Highest: ${normalizeRating(maxPerf)}</text></g>`;
 
-        return `<g filter="url(#drop-shadow)">${lines.join('')}${circles.join('')}${dialog}</g>`;
+        return `<g>${lines}${circles.join('')}${dialog}</g>`;
     }
 }
