@@ -81,6 +81,7 @@ async function fetchUserEmbedData(name: string): Promise<UserEmbedData | null> {
     ]);
 
     return {
+        id: user.id,
         name: user.name,
         country: user.country,
         algoRating: user.algoRating,

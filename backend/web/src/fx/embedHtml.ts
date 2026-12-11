@@ -6,6 +6,7 @@ import { getContestTypeColor } from './contestData';
 import type { ProblemEmbedData } from './problemData';
 
 export interface UserEmbedData {
+    id: number;
     name: string;
     country: string;
     algoRating: number;

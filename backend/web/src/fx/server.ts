@@ -1,6 +1,7 @@
 import express from 'express';
 import { buildContestEmbedHtml, buildNotFoundHtml, buildProblemEmbedHtml, buildSimpleNotFoundHtml, buildSubmissionEmbedHtml, buildUserEmbedHtml } from './embedHtml';
 import { getUserEmbedData } from './userData';
+import { getUserActivityData } from './userActivity';
 import { buildUserCardSVG, OG_CARD_HEIGHT, OG_CARD_WIDTH } from './userCard';
 import { buildSubmissionCardSVG } from './submissionCard';
 import { getSubmissionEmbedData } from './submissionData';
@@ -139,19 +140,26 @@ async function respondWithCard(req: express.Request, res: express.Response, cach
 }
 
 
-/** ユーザーカードSVGをグラフ込みで生成する。グラフ生成(canvas依存)に失敗してもグラフ無しで返す */
-async function buildUserCardWithGraph(user: { name: string } & Parameters<typeof buildUserCardSVG>[0], ratingType: 'algorithm' | 'heuristic'): Promise<string> {
+/** ユーザーカードSVGをグラフ・AC草・言語割合込みで生成する。生成に失敗した要素は省略する */
+async function buildUserCardWithGraph(user: Parameters<typeof buildUserCardSVG>[0], ratingType: 'algorithm' | 'heuristic'): Promise<string> {
+    const activityPromise = getUserActivityData(user.id).catch((error) => {
+        console.error(`[fx] activity aggregation failed for ${user.name}, falling back to card without activity:`, error);
+        return null;
+    });
+
     let graphSVG: string | null = null;
     try {
         // canvas (TextMeasurer) 依存を遅延ロードし、画像以外のルートは canvas 無しでも動くようにする
-        const { getUserRatingImage } = await import('../routers/api/images/history');
-        graphSVG = await getUserRatingImage(user.name, ratingType === 'heuristic');
+        const { getHistoryImage } = await import('../routers/api/images/history');
+        graphSVG = await getHistoryImage(user.name, ratingType === 'heuristic');
     } catch (error) {
         console.error(`[fx] graph generation failed for ${user.name}, falling back to card without graph:`, error);
     }
+
     return buildUserCardSVG(user, {
         graphSVG,
         ratingType,
+        activity: await activityPromise,
         siteName: getSiteName(),
     });
 }
