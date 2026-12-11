@@ -59,8 +59,8 @@ model submissions {
   time         Int              @default(-1)
   memory       Int              @default(-1)
 
-  // userId 単体の検索にもそのまま使えるよう、status 付きの複合indexにする
-  @@index([userId, status], name: "userId")
+  // userId/status の件数取得と、fxのAC草・言語比率集計をカバーする複合index
+  @@index([userId, status, datetime, language], name: "userId")
   @@index([datetime], name: "datetime")
   @@index([status], name: "status")
   @@index([language], name: "language")
