@@ -359,7 +359,7 @@ export function createFxServer() {
     app.get(['/contests/:contestid/submissions/:submissionid/card.png', '/contests/:contestid/submissions/:submissionid/card.svg'], async (req, res) => {
         const { contestid, submissionid } = req.params;
         try {
-            const submission = await getSubmissionEmbedData(submissionid);
+            const submission = await getSubmissionEmbedData(contestid, submissionid);
             // 提出IDはグローバルユニークだが、URLのコンテストと一致しない場合は不正なURLとして404にする
             if (!submission || submission.contestId !== contestid) {
                 res.status(404).type('text/plain').send('submission not found');
@@ -377,7 +377,7 @@ export function createFxServer() {
     app.get('/contests/:contestid/submissions/:submissionid', async (req, res) => {
         const { contestid, submissionid } = req.params;
         try {
-            const submission = await getSubmissionEmbedData(submissionid);
+            const submission = await getSubmissionEmbedData(contestid, submissionid);
             if (!submission || submission.contestId !== contestid) {
                 res.status(404).type('html').send(buildSimpleNotFoundHtml('Submission', submissionid, getSiteName()));
                 return;

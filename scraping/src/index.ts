@@ -6,7 +6,7 @@ import { Database } from './database';
 import { AtCoderScraper } from './scraper/atcoderScraper';
 import { Proxy } from './proxy/proxy';
 import http from 'http';
-import { addSubmissionListener } from './scraper/submissions/getSubmissions';
+import { addSubmissionListener, scrapeAndStoreSubmission } from './scraper/submissions/getSubmissions';
 import { config } from 'dotenv';
 import path from 'path';
 import { rebuildUsersTable } from './build_db/users';
@@ -73,6 +73,30 @@ export namespace Main {
         const baseURL = 'https://atcoder.jp';
         const server = http.createServer((req, res) => {
             const url = new URL(req.url!, baseURL);
+            if (req.method === 'POST' && url.pathname.startsWith('/scrape/submissions/')) {
+                const [, , , contestId, submissionId] = url.pathname.split('/');
+                if (!contestId || !/^[A-Za-z0-9_-]+$/.test(contestId) || !submissionId || !/^\d+$/.test(submissionId)) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ error: 'invalid submission path' }));
+                    return;
+                }
+                scrapeAndStoreSubmission(decodeURIComponent(contestId), submissionId)
+                    .then((submission) => {
+                        if (!submission) {
+                            res.writeHead(404, { 'Content-Type': 'application/json' });
+                            res.end(JSON.stringify({ error: 'submission not found' }));
+                            return;
+                        }
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        res.end(JSON.stringify({ ok: true, submissionId }));
+                    })
+                    .catch((error) => {
+                        logger?.error(`Failed to scrape submission ${contestId}/${submissionId}: ${error}`);
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        res.end(JSON.stringify({ error: 'failed to scrape submission' }));
+                    });
+                return;
+            }
             if (req.method == 'GET') {
                 if (url.pathname.startsWith('/api/')) {
                     const url = new URL(req.url!.slice(5), baseURL);

@@ -6,6 +6,7 @@ import { convertScraperSubmissionToPrismaSubmission } from './typeConverter';
 import { Database } from '../../database';
 import { AxiosError } from 'axios';
 import { ScrapingState } from '../scrapingState';
+import { contestType } from '@prisma/client';
 
 let window = 1;
 let timeout = 1000;
@@ -425,32 +426,18 @@ export async function getSubmission(contestId: string, submissionId: string) {
             case 'Status': {
                 const statusText = cell.find('span').text().trim();
                 info.status = parseSubmissionStatus(statusText);
-                if (
-                    !(
-                        info.status === SubmissionStatus.CE ||
-                        info.status === SubmissionStatus.WJ ||
-                        info.status === SubmissionStatus.WR ||
-                        info.status === SubmissionStatus.IE
-                    )
-                ) {
-                    // For successful/failed submissions, try to parse additional fields defensively.
-                    try {
-                        const timeText = cell.next().find('td').text().match(/[\d]+/g)?.[0] || '0';
-                        const timeParsed = parseInt(timeText, 10);
-                        info.time = Number.isNaN(timeParsed) ? 0 : timeParsed;
-                    } catch (err) {
-                        AtCoderScraper.logger.warn(`Unable to parse time for submission ${submissionId}`, { error: err });
-                        info.time = 0;
-                    }
-                    try {
-                        const memoryText = cell.next().next().find('td').text().match(/[\d]+/g)?.[0] || '0';
-                        const memParsed = parseInt(memoryText, 10);
-                        info.memory = Number.isNaN(memParsed) ? 0 : memParsed;
-                    } catch (err) {
-                        AtCoderScraper.logger.warn(`Unable to parse memory for submission ${submissionId}`, { error: err });
-                        info.memory = 0;
-                    }
-                }
+                break;
+            }
+            case 'Exec Time': {
+                const timeText = cell.text().match(/[\d]+/g)?.[0] || '-1';
+                const timeParsed = parseInt(timeText, 10);
+                info.time = Number.isNaN(timeParsed) ? -1 : timeParsed;
+                break;
+            }
+            case 'Memory': {
+                const memoryText = cell.text().match(/[\d]+/g)?.[0] || '-1';
+                const memParsed = parseInt(memoryText, 10);
+                info.memory = Number.isNaN(memParsed) ? -1 : memParsed;
                 break;
             }
         }
@@ -460,6 +447,18 @@ export async function getSubmission(contestId: string, submissionId: string) {
     if (!info.status) {
         info.status = SubmissionStatus.WJ;
     }
+    if (!info.contestId || !info.problemId || !info.username || !info.datetime || !info.language) {
+        AtCoderScraper.logger.warn(`Submission ${submissionId} page did not contain enough information`, {
+            contestId: info.contestId,
+            problemId: info.problemId,
+            username: info.username,
+            hasDatetime: Boolean(info.datetime),
+            language: info.language,
+        });
+        return null;
+    }
+    info.score ??= 0;
+    info.codeLength ??= 0;
 
     // Safely convert submissionId to BigInt
     let submissionIdBigInt: bigint;
@@ -482,8 +481,65 @@ export async function getSubmission(contestId: string, submissionId: string) {
         } as SubmissionWithoutTimeAndMemory;
     } else {
         return {
+            time: -1,
+            memory: -1,
             ...info,
             submissionId: submissionIdBigInt,
         } as SubmissionWithTimeAndMemory;
     }
+}
+
+const inflightSubmissionScrapes = new Map<string, Promise<Submission | null>>();
+
+/** 1件の提出をAtCoderから取得してDBへupsertする。同じ提出への同時実行は1回に束ねる */
+export function scrapeAndStoreSubmission(contestId: string, submissionId: string): Promise<Submission | null> {
+    const key = `${contestId}/${submissionId}`;
+    const existing = inflightSubmissionScrapes.get(key);
+    if (existing) return existing;
+
+    const inflight = (async () => {
+        const submissionData = await getSubmission(contestId, submissionId);
+        if (!submissionData) return null;
+
+        await Database.getDatabase().user.upsert({
+            where: { name: submissionData.username },
+            create: { name: submissionData.username },
+            update: {},
+        });
+        await Database.getDatabase().contest.upsert({
+            where: { id: submissionData.contestId },
+            create: {
+                id: submissionData.contestId,
+                title: submissionData.contestId,
+                ratingRangeBegin: 0,
+                ratingRangeEnd: 0,
+                isHeuristic: false,
+                contestType: contestType.Unknown,
+                startTime: submissionData.datetime,
+                endTime: submissionData.datetime,
+                duration: 0,
+            },
+            update: {},
+        });
+
+        const prismaSubmission = await convertScraperSubmissionToPrismaSubmission(submissionData);
+        const beforeSubmission = await Database.getDatabase().submissions.findFirst({
+            where: { submissionId: prismaSubmission.submissionId },
+        });
+
+        await Database.getDatabase().submissions.upsert({
+            where: { submissionId: prismaSubmission.submissionId },
+            create: prismaSubmission,
+            update: prismaSubmission,
+        });
+
+        if (!beforeSubmission || beforeSubmission.status !== submissionData.status) {
+            submissionListeners.forEach((listener) => listener(submissionData));
+        }
+        return submissionData;
+    })();
+
+    inflightSubmissionScrapes.set(key, inflight);
+    inflight.catch(() => undefined).finally(() => inflightSubmissionScrapes.delete(key));
+    return inflight;
 }
