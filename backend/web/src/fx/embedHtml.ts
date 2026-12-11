@@ -442,14 +442,19 @@ export function buildProblemEmbedTitle(problem: ProblemEmbedData): string {
 
 export function buildProblemEmbedDescription(problem: ProblemEmbedData): string {
     const acRateText = problem.acRate !== null ? `${problem.acRate.toFixed(1)}%` : '-';
-    return [
+    const lines = [
         `${problem.taskId} (${problem.contestTitle})`,
         `AC Rate: ${acRateText} / ${problem.acCount.toLocaleString('en-US')} AC of ${problem.submissionCount.toLocaleString('en-US')} submissions`,
-    ].join('\n');
+    ];
+    if (problem.difficulty !== null) lines.push(`Difficulty: ${problem.difficulty}`);
+    return lines.join('\n');
 }
 
 export function buildProblemEmbedHtml(problem: ProblemEmbedData, options: { canonicalUrl: string; imageUrl: string; atcoderUrl: string; siteName: string }): string {
     const acRateText = problem.acRate !== null ? `${problem.acRate.toFixed(1)}%` : '-';
+    const difficultyText = problem.difficulty !== null ? problem.difficulty.toString() : '-';
+    const bigText = problem.difficulty !== null ? difficultyText : acRateText;
+    const accentColor = problem.difficulty !== null ? getRatingTierColor(problem.difficulty) : '#3d8bfd';
     return buildDetailEmbedHtml({
         title: buildProblemEmbedTitle(problem),
         description: buildProblemEmbedDescription(problem),
@@ -457,10 +462,11 @@ export function buildProblemEmbedHtml(problem: ProblemEmbedData, options: { cano
         imageUrl: options.imageUrl,
         atcoderUrl: options.atcoderUrl,
         siteName: options.siteName,
-        accentColor: '#3d8bfd',
+        accentColor,
         heading: problem.taskId,
-        bigText: acRateText,
+        bigText,
         rows: [
+            ['Difficulty', difficultyText],
             ['Contest', problem.contestTitle],
             ['Submissions', problem.submissionCount.toLocaleString('en-US')],
             ['AC Count', problem.acCount.toLocaleString('en-US')],
