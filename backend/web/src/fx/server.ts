@@ -1,5 +1,14 @@
 import express from 'express';
-import { buildContestEmbedHtml, buildNotFoundHtml, buildProblemEmbedHtml, buildSimpleNotFoundHtml, buildSubmissionEmbedHtml, buildUserEmbedHtml } from './embedHtml';
+import { createHash } from 'crypto';
+import {
+    buildContestEmbedHtml,
+    buildNotFoundHtml,
+    buildProblemEmbedHtml,
+    buildSimpleNotFoundHtml,
+    buildSubmissionEmbedHtml,
+    buildUserEmbedHtml,
+    type UserEmbedData,
+} from './embedHtml';
 import { getUserEmbedData } from './userData';
 import { getUserActivityData } from './userActivity';
 import { buildUserCardSVG, OG_CARD_HEIGHT, OG_CARD_WIDTH } from './userCard';
@@ -14,6 +23,8 @@ import { rasterizeSvgToPng } from '../utils/images/rasterizeSvg';
 
 const HTML_CACHE_CONTROL = 'public, max-age=300';
 const IMAGE_CACHE_CONTROL = 'public, max-age=3600';
+// プロセス起動ごとに変えることで、デプロイ後の画像デザイン変更もDiscordの画像キャッシュを避ける
+const PROCESS_IMAGE_VERSION = Date.now().toString(36);
 /** カードのTTL。提出は不変なので長め、統計系は中程度、ユーザーは短め */
 const CARD_CACHE_TTL_USER_MS = 10 * 60 * 1000;
 const CARD_CACHE_TTL_STATS_MS = 60 * 60 * 1000;
@@ -23,6 +34,30 @@ function getCardCacheTTL(cacheKey: string): number {
     if (cacheKey.startsWith('sub:')) return CARD_CACHE_TTL_SUBMISSION_MS;
     if (cacheKey.startsWith('user:')) return CARD_CACHE_TTL_USER_MS;
     return CARD_CACHE_TTL_STATS_MS;
+}
+
+/** 画像内容や世代が変わったときにog:image URLを変えるための短いハッシュ。Discordは画像URL単位で強くキャッシュする */
+function getCardContentVersion(payload: unknown): string {
+    const json = JSON.stringify(payload, (_key, value) => (typeof value === 'bigint' ? value.toString() : value));
+    return createHash('sha256').update(PROCESS_IMAGE_VERSION).update('\0').update(json).digest('hex').slice(0, 16);
+}
+
+function appendImageVersion(imageUrl: string, version: string): string {
+    return `${imageUrl}${imageUrl.includes('?') ? '&' : '?'}v=${version}`;
+}
+
+function versionedCacheKey(kind: string, id: string, version: string): string {
+    return `${kind}:${id}:${version}`;
+}
+
+function getUserImageVersion(user: UserEmbedData, ratingType: 'algorithm' | 'heuristic'): string {
+    // 草・言語割合はactivity cacheの更新で変わるので、ユーザーカードのTTL単位でも世代を変える
+    return getCardContentVersion({
+        kind: 'user',
+        user,
+        ratingType,
+        activityBucket: Math.floor(Date.now() / CARD_CACHE_TTL_USER_MS),
+    });
 }
 
 interface CardCacheEntry {
@@ -193,7 +228,10 @@ export function createFxServer() {
                 return;
             }
             const ratingType = resolveRatingType(req, user);
-            await respondWithCard(req, res, `user:${user.name}:${ratingType}`, () => buildUserCardWithGraph(user, ratingType));
+            const imageVersion = getUserImageVersion(user, ratingType);
+            await respondWithCard(req, res, versionedCacheKey('user', `${user.name}:${ratingType}`, imageVersion), () =>
+                buildUserCardWithGraph(user, ratingType),
+            );
         } catch (error) {
             console.error(`[fx] failed to generate card for ${userid}:`, error);
             if (!res.headersSent) {
@@ -221,11 +259,12 @@ export function createFxServer() {
             const origin = getRequestOrigin(req);
             const typeSuffix = wantsHeuristic(req) ? '?type=heuristic' : '';
             const canonicalUrl = `${origin}/users/${encodeURIComponent(user.name)}${typeSuffix}`;
-            const imageUrl = `${origin}/users/${encodeURIComponent(user.name)}/card.png${typeSuffix}`;
+            const ratingType = resolveRatingType(req, user);
+            const imageVersion = getUserImageVersion(user, ratingType);
+            const imageUrl = appendImageVersion(`${origin}/users/${encodeURIComponent(user.name)}/card.png${typeSuffix}`, imageVersion);
 
             // クローラーはHTML取得直後にog:imageを取りに来るので、先行してカード生成を開始する
-            const ratingType = resolveRatingType(req, user);
-            prewarmCard(`user:${user.name}:${ratingType}`, () => buildUserCardWithGraph(user, ratingType));
+            prewarmCard(versionedCacheKey('user', `${user.name}:${ratingType}`, imageVersion), () => buildUserCardWithGraph(user, ratingType));
 
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
@@ -255,7 +294,10 @@ export function createFxServer() {
                 res.status(404).type('text/plain').send('contest not found');
                 return;
             }
-            await respondWithCard(req, res, `contest:${contest.contestId}`, () => buildContestCardSVG(contest, { siteName: getSiteName() }));
+            const imageVersion = getCardContentVersion({ kind: 'contest', contest });
+            await respondWithCard(req, res, versionedCacheKey('contest', contest.contestId, imageVersion), () =>
+                buildContestCardSVG(contest, { siteName: getSiteName() }),
+            );
         } catch (error) {
             console.error(`[fx] failed to generate contest card for ${contestid}:`, error);
             if (!res.headersSent) {
@@ -280,13 +322,14 @@ export function createFxServer() {
             }
 
             const origin = getRequestOrigin(req);
-            prewarmCard(`contest:${contest.contestId}`, () => buildContestCardSVG(contest, { siteName: getSiteName() }));
+            const imageVersion = getCardContentVersion({ kind: 'contest', contest });
+            prewarmCard(versionedCacheKey('contest', contest.contestId, imageVersion), () => buildContestCardSVG(contest, { siteName: getSiteName() }));
 
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
                 buildContestEmbedHtml(contest, {
                     canonicalUrl: `${origin}/contests/${encodeURIComponent(contest.contestId)}`,
-                    imageUrl: `${origin}/contests/${encodeURIComponent(contest.contestId)}/card.png`,
+                    imageUrl: appendImageVersion(`${origin}/contests/${encodeURIComponent(contest.contestId)}/card.png`, imageVersion),
                     atcoderUrl,
                     siteName: getSiteName(),
                 }),
@@ -309,7 +352,10 @@ export function createFxServer() {
                 res.status(404).type('text/plain').send('problem not found');
                 return;
             }
-            await respondWithCard(req, res, `problem:${problem.contestId}:${problem.taskId}`, () => buildProblemCardSVG(problem, { siteName: getSiteName() }));
+            const imageVersion = getCardContentVersion({ kind: 'problem', problem });
+            await respondWithCard(req, res, versionedCacheKey('problem', `${problem.contestId}:${problem.taskId}`, imageVersion), () =>
+                buildProblemCardSVG(problem, { siteName: getSiteName() }),
+            );
         } catch (error) {
             console.error(`[fx] failed to generate problem card for ${contestid}/${task}:`, error);
             if (!res.headersSent) {
@@ -335,13 +381,16 @@ export function createFxServer() {
 
             const origin = getRequestOrigin(req);
             const basePath = `/contests/${encodeURIComponent(problem.contestId)}/tasks/${encodeURIComponent(problem.taskId)}`;
-            prewarmCard(`problem:${problem.contestId}:${problem.taskId}`, () => buildProblemCardSVG(problem, { siteName: getSiteName() }));
+            const imageVersion = getCardContentVersion({ kind: 'problem', problem });
+            prewarmCard(versionedCacheKey('problem', `${problem.contestId}:${problem.taskId}`, imageVersion), () =>
+                buildProblemCardSVG(problem, { siteName: getSiteName() }),
+            );
 
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
                 buildProblemEmbedHtml(problem, {
                     canonicalUrl: `${origin}${basePath}`,
-                    imageUrl: `${origin}${basePath}/card.png`,
+                    imageUrl: appendImageVersion(`${origin}${basePath}/card.png`, imageVersion),
                     atcoderUrl,
                     siteName: getSiteName(),
                 }),
@@ -365,7 +414,10 @@ export function createFxServer() {
                 res.status(404).type('text/plain').send('submission not found');
                 return;
             }
-            await respondWithCard(req, res, `sub:${submission.submissionId}`, () => buildSubmissionCardSVG(submission, { siteName: getSiteName() }));
+            const imageVersion = getCardContentVersion({ kind: 'submission', submission });
+            await respondWithCard(req, res, versionedCacheKey('sub', submission.submissionId, imageVersion), () =>
+                buildSubmissionCardSVG(submission, { siteName: getSiteName() }),
+            );
         } catch (error) {
             console.error(`[fx] failed to generate submission card for ${submissionid}:`, error);
             if (!res.headersSent) {
@@ -392,13 +444,14 @@ export function createFxServer() {
 
             const origin = getRequestOrigin(req);
             const basePath = `/contests/${encodeURIComponent(submission.contestId)}/submissions/${submission.submissionId}`;
-            prewarmCard(`sub:${submission.submissionId}`, () => buildSubmissionCardSVG(submission, { siteName: getSiteName() }));
+            const imageVersion = getCardContentVersion({ kind: 'submission', submission });
+            prewarmCard(versionedCacheKey('sub', submission.submissionId, imageVersion), () => buildSubmissionCardSVG(submission, { siteName: getSiteName() }));
 
             res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
             res.type('html').send(
                 buildSubmissionEmbedHtml(submission, {
                     canonicalUrl: `${origin}${basePath}`,
-                    imageUrl: `${origin}${basePath}/card.png`,
+                    imageUrl: appendImageVersion(`${origin}${basePath}/card.png`, imageVersion),
                     atcoderUrl,
                     siteName: getSiteName(),
                 }),
