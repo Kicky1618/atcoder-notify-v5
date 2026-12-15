@@ -2,14 +2,14 @@ import { openHistogram } from './histogram';
 import './users.scss';
 
 export const COLORS: Array<{ rating: number; color: string; alpha: number }> = [
-    { rating: 0, color: '#808080', alpha: 0.15 },
-    { rating: 400, color: '#804000', alpha: 0.15 },
-    { rating: 800, color: '#008000', alpha: 0.15 },
-    { rating: 1200, color: '#00C0C0', alpha: 0.2 },
-    { rating: 1600, color: '#0000FF', alpha: 0.1 },
-    { rating: 2000, color: '#C0C000', alpha: 0.25 },
-    { rating: 2400, color: '#FF8000', alpha: 0.2 },
-    { rating: 2800, color: '#FF0000', alpha: 0.1 },
+    { rating: 0, color: '#C0C0C0', alpha: 0.15 },
+    { rating: 400, color: '#B08C56', alpha: 0.15 },
+    { rating: 800, color: '#3FAF3F', alpha: 0.15 },
+    { rating: 1200, color: '#42E0E0', alpha: 0.2 },
+    { rating: 1600, color: '#8888FF', alpha: 0.1 },
+    { rating: 2000, color: '#FFFF56', alpha: 0.25 },
+    { rating: 2400, color: '#FFB836', alpha: 0.2 },
+    { rating: 2800, color: '#FF6767', alpha: 0.1 },
 ];
 function mapRatingInv(rating: number) {
     if (rating <= 0) {
@@ -32,7 +32,7 @@ export function getColorByRating(rating: number): string {
     if (color) {
         return color.color;
     }
-    return 'black';
+    return '#FFFFFF';
 }
 
 export function normalizeRating(rating: number): number {

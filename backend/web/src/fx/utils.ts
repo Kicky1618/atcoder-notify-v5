@@ -25,6 +25,25 @@ export function getRatingTierColor(rating: number): string {
     return '#808080';
 }
 
+/** ダーク背景向けの AtCoder レーティング帯の色 (AtCoder Problems ThemeDark 相当) */
+export function getRatingTierColorDark(rating: number): string {
+    if (rating < 0) return '#FFFFFF';
+    const COLORS = [
+        { rating: 2800, color: '#FF6767' },
+        { rating: 2400, color: '#FFB836' },
+        { rating: 2000, color: '#FFFF56' },
+        { rating: 1600, color: '#8888FF' },
+        { rating: 1200, color: '#42E0E0' },
+        { rating: 800, color: '#3FAF3F' },
+        { rating: 400, color: '#B08C56' },
+        { rating: 0, color: '#C0C0C0' },
+    ];
+    for (const tier of COLORS) {
+        if (rating >= tier.rating) return tier.color;
+    }
+    return '#C0C0C0';
+}
+
 export function getRatingTierName(rating: number): string {
     if (rating >= 2800) return 'Red';
     if (rating >= 2400) return 'Orange';

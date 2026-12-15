@@ -1,4 +1,4 @@
-import { escapeHtml, getRatingTierColor, getRatingTierName } from './utils';
+import { escapeHtml, getRatingTierColorDark, getRatingTierName } from './utils';
 import type { SubmissionEmbedData } from './submissionData';
 import { getStatusColor } from './submissionData';
 import type { ContestEmbedData } from './contestData';
@@ -68,7 +68,7 @@ export function buildUserEmbedHtml(user: UserEmbedData, options: UserEmbedRender
     const displayRating = isHeuristic ? user.heuristicRating : user.algoRating;
     const title = buildUserEmbedTitle(user, options.ratingType);
     const description = buildUserEmbedDescription(user);
-    const tierColor = getRatingTierColor(Math.max(0, displayRating));
+    const tierColor = getRatingTierColorDark(Math.max(0, displayRating));
     const tierName = getRatingTierName(Math.max(0, displayRating));
 
     const eTitle = escapeHtml(title);
@@ -455,7 +455,7 @@ export function buildProblemEmbedHtml(problem: ProblemEmbedData, options: { cano
     const acRateText = problem.acRate !== null ? `${problem.acRate.toFixed(1)}%` : '-';
     const difficultyText = problem.difficulty !== null ? problem.difficulty.toString() : '-';
     const bigText = problem.difficulty !== null ? difficultyText : acRateText;
-    const accentColor = problem.difficulty !== null ? getRatingTierColor(problem.difficulty) : '#3d8bfd';
+    const accentColor = problem.difficulty !== null ? getRatingTierColorDark(problem.difficulty) : '#3d8bfd';
     return buildDetailEmbedHtml({
         title: buildProblemEmbedTitle(problem),
         description: buildProblemEmbedDescription(problem),
